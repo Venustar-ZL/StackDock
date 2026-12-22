@@ -202,7 +202,7 @@ jobs:
             - **`StackDock_*_aarch64.dmg`**：适用于 Apple Silicon（M 系列芯片）。
             - **`StackDock_*_x64.dmg`**：适用于 Intel 芯片。
             - 打开镜像并将 StackDock 拖入「应用程序」。可在「关于本机」中查看芯片类型。
-            - 此版本使用 ad hoc 签名，未经 Apple 公证，Gatekeeper 可能阻止首次打开。请先核对下方 SHA256。
+            - 此版本使用 ad hoc 签名，未经 Apple 公证，系统可能阻止首次打开。请先核对下方 SHA256，再到「系统设置 → 隐私与安全性」点「仍要打开」。详见[安装说明](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/MACOS.md)。
 
             ### 校验与许可
             - **`THIRD_PARTY_NOTICES.txt`** / **`THIRD_PARTY_NOTICES-macos-aarch64.txt`** / **`THIRD_PARTY_NOTICES-macos-x64.txt`** 包含第三方许可与源码链接。

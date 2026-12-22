@@ -135,12 +135,13 @@ else
 fi
 
 if [[ "$SIGNING_IDENTITY" == "-" ]]; then
+  # Leave the image unsigned: an ad hoc signature makes Gatekeeper block the DMG itself, so users
+  # must allow it once and the app again. See https://github.com/tauri-apps/tauri/issues/12288
   echo "Local ad hoc build. No Developer ID or Apple notarization."
-  codesign --sign - --identifier "$BUNDLE_ID.dmg" "$DMG_PATH"
 else
   codesign --sign "$SIGNING_IDENTITY" --timestamp --identifier "$BUNDLE_ID.dmg" "$DMG_PATH"
+  codesign --verify --strict --verbose=2 "$DMG_PATH"
 fi
-codesign --verify --strict --verbose=2 "$DMG_PATH"
 
 if [[ -n "$NOTARY_PROFILE" ]]; then
   xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait

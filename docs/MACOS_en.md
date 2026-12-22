@@ -25,9 +25,13 @@ Look for `StackDock_0.5.0_aarch64.dmg: OK`. If there is no output, a file is mis
 
 ## 3. Install and open the app
 
-1. Open the DMG. Drag **StackDock** into **Applications**, wait for copying to finish, eject the image and launch StackDock from Applications.
-2. v0.5.0 uses ad hoc signing and has no Apple notarization. If macOS only says it cannot verify the developer or check the app for malware, verify the source and checksum first. Follow [Apple’s instructions](https://support.apple.com/en-us/102445) only if you trust this build and accept the risk.
-3. After the first attempt, go to **System Settings → Privacy & Security**. Find StackDock in the Security section, click **Open Anyway**, then check the app name before confirming. On older systems, look under **System Preferences → Security & Privacy → General**.
+v0.5.0 uses ad hoc signing and has no Apple notarization. macOS may say it cannot verify the developer or check for malware both when you open the DMG and when you first launch the app, so you may need to allow each once. Verify the source and checksum first. Follow [Apple’s instructions](https://support.apple.com/en-us/102445) only if you trust this build and accept the risk.
+
+1. Open the DMG. If macOS blocks it, close the message and go to **System Settings → Privacy & Security**. Find the DMG file name in the Security section, click **Open Anyway** and confirm.
+2. In the opened image, drag **StackDock** into **Applications**. Wait for copying to finish, then eject the image.
+3. Launch StackDock from Applications. If macOS blocks it again, allow it the same way. This time the name shown is StackDock. You do not need to repeat this for the same version.
+
+On older systems, look under **System Preferences → Security & Privacy → General**. From the next version, the DMG no longer has an ad hoc signature, so you should normally only need to allow the app once.
 
 **Stop if macOS reports damage, malware or that the app will harm your computer.** Keep Gatekeeper enabled. On a managed Mac, contact your administrator if necessary.
 

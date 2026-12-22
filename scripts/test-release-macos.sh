@@ -67,9 +67,14 @@ for required in "SIL OPEN FONT LICENSE" "npm react@" "Cargo tauri@" "npm geist@"
 done
 echo "Release checksums and notices verified."
 
-codesign --verify --strict --verbose=2 "$DMG_PATH"
+DMG_SIGNATURE="$(codesign --display --verbose=2 "$DMG_PATH" 2>&1 || true)"
+if [[ "$DMG_SIGNATURE" == *"Signature=adhoc"* ]]; then
+  echo "The DMG must not have an ad hoc signature: Gatekeeper would block the image as well as the app" >&2
+  exit 1
+fi
 hdiutil verify "$DMG_PATH" >/dev/null
 if [[ "$REQUIRE_NOTARIZED" == true ]]; then
+  codesign --verify --strict --verbose=2 "$DMG_PATH"
   xcrun stapler validate "$DMG_PATH"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_PATH"
 fi
