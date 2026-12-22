@@ -2,9 +2,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::json;
-#[cfg(target_os = "macos")]
-use tauri::menu::Submenu;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::image::Image;
+use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 #[cfg(not(target_os = "macos"))]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
@@ -17,20 +16,157 @@ use tauri::{
 };
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
+use tauri_plugin_opener::OpenerExt;
 use tracing::warn;
 
 use crate::i18n::{is_en, tr};
+use crate::models::{Service, ServiceRuntimeSnapshot};
 use crate::state::AppState;
 
 pub const TRAY_ID: &str = "stackdock-tray";
 static RECREATING_MAIN: AtomicBool = AtomicBool::new(false);
-/// Menu entries that follow the service counts without rebuilding a menu that may be open.
+/// Menu entries that follow the services without rebuilding a menu that may be open.
 static LIVE_ITEMS: Mutex<Option<LiveItems>> = Mutex::new(None);
+/// More services than this are grouped by project.
+const MAX_FLAT_SERVICES: usize = 12;
 
 struct LiveItems {
     status: MenuItem<tauri::Wry>,
     stop_all: MenuItem<tauri::Wry>,
     shown: (String, bool),
+    services: Vec<ServiceItems>,
+}
+
+struct ServiceItems {
+    id: String,
+    label: String,
+    expected_port: Option<u16>,
+    submenu: Submenu<tauri::Wry>,
+    start: MenuItem<tauri::Wry>,
+    stop: MenuItem<tauri::Wry>,
+    restart: MenuItem<tauri::Wry>,
+    open: MenuItem<tauri::Wry>,
+    /// Status and whether there is an address to open.
+    shown: (String, bool),
+}
+
+impl ServiceItems {
+    fn new(app: &AppHandle, service: &Service, label: String) -> tauri::Result<Self> {
+        let item = |action: &str, text: &str| {
+            let id = format!("svc:{action}:{}", service.id);
+            MenuItem::with_id(app, id, text, false, None::<&str>)
+        };
+        let start = item("start", tr("启动", "Start"))?;
+        let stop = item("stop", tr("停止", "Stop"))?;
+        let restart = item("restart", tr("重启", "Restart"))?;
+        let open = item("open", tr("在浏览器中打开", "Open in Browser"))?;
+        let submenu = Submenu::with_items(
+            app,
+            &label,
+            true,
+            &[
+                &start,
+                &stop,
+                &restart,
+                &PredefinedMenuItem::separator(app)?,
+                &open,
+            ],
+        )?;
+        Ok(Self {
+            id: service.id.clone(),
+            label,
+            expected_port: service.expected_port,
+            submenu,
+            start,
+            stop,
+            restart,
+            open,
+            shown: Default::default(),
+        })
+    }
+
+    fn update(&mut self, snapshot: &ServiceRuntimeSnapshot) {
+        let shown = (
+            snapshot.status.clone(),
+            service_url(snapshot, self.expected_port).is_some(),
+        );
+        if self.shown == shown {
+            return;
+        }
+        let status = shown.0.as_str();
+        let note = match status {
+            "starting" => tr(" · 启动中", " · Starting"),
+            "stopping" => tr(" · 停止中", " · Stopping"),
+            "crashed" => tr(" · 异常", " · Crashed"),
+            _ => "",
+        };
+        let active = matches!(status, "running" | "starting");
+        let _ = self.submenu.set_text(format!("{}{note}", self.label));
+        let _ = self.submenu.set_icon(Some(status_dot(status)));
+        let _ = self.start.set_enabled(!active && status != "stopping");
+        let _ = self.stop.set_enabled(active);
+        let _ = self.restart.set_enabled(active);
+        let _ = self.open.set_enabled(shown.1);
+        self.shown = shown;
+    }
+}
+
+/// The address the service page shows: a logged one, or the expected port once it is open.
+fn service_url(snapshot: &ServiceRuntimeSnapshot, expected_port: Option<u16>) -> Option<String> {
+    if snapshot.status != "running" {
+        return None;
+    }
+    if let Some(url) = snapshot.detected_urls.first() {
+        return (url.starts_with("http://") || url.starts_with("https://")).then(|| url.clone());
+    }
+    snapshot.ready_at.as_ref()?;
+    expected_port.map(|port| format!("http://localhost:{port}"))
+}
+
+fn status_dot(status: &str) -> Image<'static> {
+    let rgb = match status {
+        "running" => [34, 181, 115],
+        "starting" | "stopping" => [230, 150, 30],
+        "crashed" => [226, 65, 60],
+        _ => [150, 155, 165],
+    };
+    // Windows draws menu bitmaps at 16 px whatever the display scale; macOS fits 36 px into 18 pt.
+    #[cfg(windows)]
+    let (size, diameter) = {
+        let small_icon = small_icon_size();
+        (16u32, (small_icon as f32 / 2.0).clamp(8.0, 14.0))
+    };
+    #[cfg(not(windows))]
+    let (size, diameter) = (36u32, 16.0f32);
+    let centre = size as f32 / 2.0;
+    let mut rgba = Vec::with_capacity((size * size * 4) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let distance = (x as f32 + 0.5 - centre).hypot(y as f32 + 0.5 - centre);
+            let alpha = (diameter / 2.0 - distance + 0.5).clamp(0.0, 1.0);
+            rgba.extend_from_slice(&[rgb[0], rgb[1], rgb[2], (alpha * 255.0) as u8]);
+        }
+    }
+    Image::new_owned(rgba, size, size)
+}
+
+/// The tray icon size for the system's display scale.
+#[cfg(windows)]
+fn small_icon_size() -> u32 {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+    u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) })
+        .ok()
+        .filter(|size| *size > 0)
+        .unwrap_or(16)
+}
+
+/// Menu text; Windows would read a single `&` as a shortcut marker.
+fn menu_label(text: String) -> String {
+    if cfg!(windows) {
+        text.replace('&', "&&")
+    } else {
+        text
+    }
 }
 
 struct RecreateGuard;
@@ -68,12 +204,19 @@ fn refresh_live_items(app: &AppHandle, total: i64) {
     let handle = app.clone();
     // Counting and updating both happen on the main thread, so the last update shown is the newest.
     let _ = app.run_on_main_thread(move || {
-        let shown = live_state(&handle.state::<Arc<AppState>>(), total);
+        let state = handle.state::<Arc<AppState>>();
+        let shown = live_state(&state, total);
         let mut live = LIVE_ITEMS.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some(items) = live.as_mut().filter(|items| items.shown != shown) {
+        let Some(items) = live.as_mut() else {
+            return;
+        };
+        if items.shown != shown {
             let _ = items.status.set_text(&shown.0);
             let _ = items.stop_all.set_enabled(shown.1);
             items.shown = shown;
+        }
+        for service in &mut items.services {
+            service.update(&state.processes.get_snapshot(&service.id));
         }
     });
 }
@@ -96,13 +239,6 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         shown.1,
         None::<&str>,
     )?;
-    let refresh_item = MenuItem::with_id(
-        app,
-        "refresh",
-        tr("刷新状态", "Refresh Status"),
-        true,
-        None::<&str>,
-    )?;
     let quit_item = MenuItem::with_id(
         app,
         "quit",
@@ -111,54 +247,98 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         None::<&str>,
     )?;
 
+    let separator = || PredefinedMenuItem::separator(app);
     let menu = Menu::with_items(
         app,
         &[
             &status_item,
-            &PredefinedMenuItem::separator(app)?,
+            &separator()?,
             &show_item,
             &stop_all_item,
-            &refresh_item,
-            &PredefinedMenuItem::separator(app)?,
+            &separator()?,
         ],
     )?;
-    let mut has_sets = false;
-    for project in state.db.list_projects().unwrap_or_default() {
+
+    let projects = state.db.list_projects().unwrap_or_default();
+    let mut services = Vec::new();
+    let mut sets = Vec::new();
+    let grouped = usize::try_from(total).unwrap_or(0) > MAX_FLAT_SERVICES;
+    for project in &projects {
+        let first = services.len();
+        for service in state
+            .db
+            .list_services(Some(&project.id))
+            .unwrap_or_default()
+        {
+            let label = if grouped || projects.len() == 1 {
+                service.name.clone()
+            } else {
+                format!("{} / {}", project.name, service.name)
+            };
+            let mut items = ServiceItems::new(app, &service, menu_label(label))?;
+            items.update(&state.processes.get_snapshot(&service.id));
+            services.push(items);
+        }
+        let entries: Vec<&dyn IsMenuItem<tauri::Wry>> = services[first..]
+            .iter()
+            .map(|items| &items.submenu as _)
+            .collect();
+        if grouped && !entries.is_empty() {
+            let name = menu_label(project.name.clone());
+            menu.append(&Submenu::with_items(app, name, true, &entries)?)?;
+        } else {
+            menu.append_items(&entries)?;
+        }
+
         let Ok(flow) = crate::workflow::Workflow::load(&state.db, &project.id) else {
             continue;
         };
         for name in flow.sets.keys() {
             let id = format!("set:{}:{name}", project.id);
             let prefix = tr("启动", "Start");
-            let raw_text = format!("{prefix} · {} / {name}", project.name);
-            #[cfg(windows)]
-            let text = raw_text.replace('&', "&&");
-            #[cfg(not(windows))]
-            let text = raw_text;
-            menu.append(&MenuItem::with_id(app, id, text, true, None::<&str>)?)?;
-            has_sets = true;
+            let text = menu_label(format!("{prefix} · {} / {name}", project.name));
+            sets.push(MenuItem::with_id(app, id, text, true, None::<&str>)?);
         }
     }
-    if has_sets {
-        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    if !services.is_empty() {
+        menu.append(&separator()?)?;
+    }
+    if !sets.is_empty() {
+        for set in &sets {
+            menu.append(set)?;
+        }
+        menu.append(&separator()?)?;
     }
     menu.append(&quit_item)?;
-    *LIVE_ITEMS.lock().unwrap_or_else(|p| p.into_inner()) = Some(LiveItems {
+    let live = LiveItems {
         status: status_item,
         stop_all: stop_all_item,
         shown,
-    });
+        services,
+    };
+    // Bound to a name so the old items are dropped after the lock is released.
+    let _old = LIVE_ITEMS
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .replace(live);
     Ok(menu)
 }
 
-pub fn refresh_menu(app: &AppHandle, state: &AppState) {
-    if let (Some(tray), Ok(new_menu)) = (app.tray_by_id(TRAY_ID), menu(app, state)) {
-        let _ = tray.set_menu(Some(new_menu));
-    }
-    // Catches a service that changed while the menu was being built.
-    refresh_tray_tooltip(app, state);
-    #[cfg(target_os = "macos")]
-    refresh_macos_app_menu(app);
+pub fn refresh_menu(app: &AppHandle) {
+    let handle = app.clone();
+    // On the main thread, so two changes at once cannot leave an older menu in the tray.
+    let _ = app.run_on_main_thread(move || {
+        let state = handle.state::<Arc<AppState>>();
+        if let Some(tray) = handle.tray_by_id(TRAY_ID) {
+            if let Ok(new_menu) = menu(&handle, &state) {
+                let _ = tray.set_menu(Some(new_menu));
+            }
+        }
+        // Catches a service that changed while the menu was being built.
+        refresh_tray_tooltip(&handle, &state);
+        #[cfg(target_os = "macos")]
+        refresh_macos_app_menu(&handle);
+    });
 }
 
 #[cfg(target_os = "macos")]
@@ -221,6 +401,52 @@ pub fn refresh_macos_app_menu(app: &AppHandle) {
     }
 }
 
+#[cfg(windows)]
+fn tray_icon(app: &AppHandle) -> Option<Image<'static>> {
+    // The window icon is the large one; the tray has its own drawing for each small size.
+    Image::from_app_icon_resource(small_icon_size())
+        .ok()
+        .or_else(|| {
+            app.default_window_icon()
+                .map(|icon| icon.clone().to_owned())
+        })
+}
+
+#[cfg(not(windows))]
+fn tray_icon(app: &AppHandle) -> Option<Image<'static>> {
+    app.default_window_icon()
+        .map(|icon| icon.clone().to_owned())
+}
+
+fn run_service_action(app: &AppHandle, state: &Arc<AppState>, action: &str, id: &str) {
+    let fail = |state: &AppState, error: String| {
+        state.db.record_activity("error", "tray", &error);
+        state.emit("project-start-failed", json!(error));
+    };
+    if action == "open" {
+        let port = state.db.get_service(id).ok().flatten();
+        let port = port.and_then(|service| service.expected_port);
+        if let Some(url) = service_url(&state.processes.get_snapshot(id), port) {
+            if let Err(e) = app.opener().open_url(url, None::<&str>) {
+                fail(state, e.to_string());
+            }
+        }
+        return;
+    }
+    let (state, action, id) = (state.clone(), action.to_owned(), id.to_owned());
+    tauri::async_runtime::spawn(async move {
+        let (processes, db) = (&state.processes, &state.db);
+        let result = match action.as_str() {
+            "start" => processes.start_service(db, &state.secrets, &id).await,
+            "restart" => processes.restart_service(db, &state.secrets, &id).await,
+            _ => processes.stop_service(db, &id).await,
+        };
+        if let Err(e) = result {
+            fail(&state, e.to_string());
+        }
+    });
+}
+
 pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     let menu = menu(app, &state)?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
@@ -246,6 +472,11 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
                         }
                     });
                 }
+                id if id.starts_with("svc:") => {
+                    if let Some((action, service)) = id[4..].split_once(':') {
+                        run_service_action(app_handle, &st, action, service);
+                    }
+                }
                 "stop_all" => {
                     let st_c = st.clone();
                     let app_c = app_handle.clone();
@@ -262,18 +493,6 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
                         refresh_tray_tooltip(&app_c, &st_c);
                         st_c.emit("state-changed", json!({ "kind": "tray_stop_all" }));
                     });
-                }
-                "refresh" => {
-                    st.db.record_activity(
-                        "info",
-                        "tray",
-                        tr(
-                            "通过系统托盘触发状态刷新",
-                            "Triggered status refresh from system tray",
-                        ),
-                    );
-                    refresh_tray_tooltip(app_handle, &st);
-                    st.emit("state-changed", json!({ "kind": "tray_refresh" }));
                 }
                 "quit" => {
                     let intercepted = app_handle.get_webview_window("main").is_some_and(|win| {
@@ -303,8 +522,8 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     if cfg!(target_os = "macos") {
         // A template image: macOS colours it to match the menu bar, like every other item there.
         builder = builder.icon_templated(tauri::include_image!("icons/macos/tray.png"));
-    } else if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
+    } else if let Some(icon) = tray_icon(app) {
+        builder = builder.icon(icon);
     }
     builder.build(app)?;
     refresh_tray_tooltip(app, &state);
@@ -538,7 +757,29 @@ pub fn refresh_tray_tooltip(app: &AppHandle, state: &AppState) {
 
 #[cfg(test)]
 mod tests {
-    use super::{rect_has_visible_overlap, status_line};
+    use super::{rect_has_visible_overlap, service_url, status_line};
+    use crate::models::ServiceRuntimeSnapshot;
+
+    #[test]
+    fn menu_opens_only_the_web_address_of_a_running_service() {
+        let mut snap = ServiceRuntimeSnapshot::stopped("a");
+        snap.ready_at = Some("now".into());
+        assert_eq!(service_url(&snap, Some(8080)), None);
+        snap.status = "running".into();
+        assert_eq!(
+            service_url(&snap, Some(8080)).as_deref(),
+            Some("http://localhost:8080")
+        );
+        assert_eq!(service_url(&snap, None), None);
+        snap.detected_urls = vec!["http://localhost:5173/".into()];
+        assert_eq!(
+            service_url(&snap, Some(8080)).as_deref(),
+            Some("http://localhost:5173/")
+        );
+        // The address comes from the service's own output, so never hand anything else to the OS.
+        snap.detected_urls = vec!["file:///C:/Windows/System32/calc.exe".into()];
+        assert_eq!(service_url(&snap, Some(8080)), None);
+    }
 
     #[test]
     fn menu_status_line_reports_running_and_crashed_services() {

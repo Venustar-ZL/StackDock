@@ -10,7 +10,7 @@ use crate::{
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
-use tauri::{AppHandle, State};
+use tauri::State;
 
 #[tauri::command]
 pub fn get_workflow(state: State<'_, Arc<AppState>>, project: String) -> AppResult<Workflow> {
@@ -19,13 +19,11 @@ pub fn get_workflow(state: State<'_, Arc<AppState>>, project: String) -> AppResu
 
 #[tauri::command]
 pub fn save_workflow(
-    app: AppHandle,
     state: State<'_, Arc<AppState>>,
     project: String,
     workflow: Workflow,
 ) -> AppResult<()> {
     workflow.save(&state.db, &project)?;
-    crate::tray::refresh_menu(&app, &state);
     state.db.record_activity(
         "info",
         "project",

@@ -155,7 +155,7 @@ export function App() {
 
   const refresh = React.useCallback(
     async (kinds: Set<string>) => {
-      const full = kinds.has('all') || kinds.has('tray_refresh') || !validIds.current;
+      const full = kinds.has('all') || !validIds.current;
       const need = (...keys: string[]) => full || keys.some((key) => kinds.has(key));
       const statusUpdates = new Map<string, ServiceRuntimeSnapshot>();
       latestStatus.current = statusUpdates;

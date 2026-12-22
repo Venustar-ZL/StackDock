@@ -24,13 +24,11 @@ pub fn create_project(
 
 #[tauri::command]
 pub fn update_project(
-    app: AppHandle,
     state: State<'_, Arc<AppState>>,
     id: String,
     input: ProjectUpdateIn,
 ) -> AppResult<Project> {
     let proj = state.db.update_project(&id, input)?;
-    crate::tray::refresh_menu(&app, &state);
     state.db.record_activity(
         "info",
         "project",
@@ -41,11 +39,7 @@ pub fn update_project(
 }
 
 #[tauri::command]
-pub async fn delete_project(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
-    id: String,
-) -> AppResult<()> {
+pub async fn delete_project(state: State<'_, Arc<AppState>>, id: String) -> AppResult<()> {
     let proj_name = state
         .db
         .get_project(&id)?
@@ -60,7 +54,6 @@ pub async fn delete_project(
         .collect::<Vec<_>>();
     state.processes.stop_project(&state.db, &id).await?;
     state.db.delete_project(&id)?;
-    crate::tray::refresh_menu(&app, &state);
     state.processes.forget_services(&ids);
     state.db.record_activity(
         "warn",
@@ -175,7 +168,6 @@ pub async fn preview_project_bundle(
 
 #[tauri::command]
 pub async fn import_project_bundle(
-    app: AppHandle,
     state: State<'_, Arc<AppState>>,
     source_path: String,
     target_root_dir: String,
@@ -212,7 +204,6 @@ pub async fn import_project_bundle(
         ))
     })??;
 
-    crate::tray::refresh_menu(&app, &state);
     state.db.record_activity(
         "info",
         "project",

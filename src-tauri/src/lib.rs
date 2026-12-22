@@ -200,7 +200,12 @@ pub fn run() {
                 let h = handle.clone();
                 let st_emit = st.clone();
                 st.set_emitter(Box::new(move |event, payload| {
-                    if event == "state-changed" || event == "service-status" {
+                    let kind = payload["kind"].as_str();
+                    if event == "state-changed"
+                        && matches!(kind, Some("services" | "projects" | "workflow"))
+                    {
+                        tray::refresh_menu(&h);
+                    } else if event == "state-changed" || event == "service-status" {
                         tray::refresh_tray_tooltip(&h, &st_emit);
                     }
                     notifications::handle(&h, &st_emit, event, &payload);

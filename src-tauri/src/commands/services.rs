@@ -61,11 +61,7 @@ pub fn update_service(
 }
 
 #[tauri::command]
-pub async fn delete_service(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
-    id: String,
-) -> AppResult<()> {
+pub async fn delete_service(state: State<'_, Arc<AppState>>, id: String) -> AppResult<()> {
     let svc_name = state
         .db
         .get_service(&id)?
@@ -73,7 +69,6 @@ pub async fn delete_service(
         .unwrap_or_else(|| id.clone());
     state.processes.stop_service(&state.db, &id).await?;
     state.db.delete_service(&id)?;
-    crate::tray::refresh_menu(&app, &state);
     state.processes.forget_services(std::slice::from_ref(&id));
     state.db.record_activity(
         "warn",

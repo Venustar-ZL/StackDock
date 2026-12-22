@@ -6,7 +6,9 @@
 - 关闭本机 MCP 时，立即断开正在等待结果的 AI 客户端。
 - macOS 菜单栏改用单色图标，随菜单栏深浅自动变色。
 - 重新绘制 macOS 程序坞图标，去掉厚边框，尺寸与其他应用一致。
-- 托盘和菜单栏菜单顶部显示正在运行和异常的服务数量。没有服务运行时，「停止全部服务」不可点。启动集合与「退出」之间增加分隔线。
+- Windows 图标重新绘制，去掉厚边框，托盘和任务栏按屏幕缩放显示对应尺寸，小图标更清晰。
+- 托盘和菜单栏菜单列出每个服务及其状态，可以直接启动、停止、重启或在浏览器中打开。超过 12 个服务时按项目分组。
+- 菜单顶部显示正在运行和异常的服务数量，内容自动更新，因此去掉「刷新状态」。没有服务运行时，「停止全部服务」不可点。
 - macOS 安装镜像不再带 ad hoc 签名，打开 DMG 时通常不会再被拦截。应用未经 Apple 公证，首次启动仍可能需要放行。
 
 ### English
@@ -15,7 +17,9 @@
 - Turning local MCP off immediately disconnects AI clients that are still waiting for a result.
 - The macOS menu bar now uses a single-colour icon that adapts to light and dark menu bars.
 - The macOS Dock icon has been redrawn without the thick frame and now matches the size of other apps.
-- The tray and menu bar menu starts with the number of running and crashed services. Stop All Services is unavailable when nothing is running, and a separator now sits between launch sets and Quit.
+- The Windows icon has been redrawn without the thick frame. The tray and taskbar use a version drawn for the display scale, so small icons are sharper.
+- The tray and menu bar menu lists every service with its status, and can start, stop, restart or open it in the browser. More than 12 services are grouped by project.
+- The menu starts with the number of running and crashed services. It updates by itself, so Refresh Status is gone. Stop All Services is unavailable when nothing is running.
 - The macOS disk image no longer has an ad hoc signature, so opening the DMG should normally not be blocked. The app is not notarized by Apple and may still need to be allowed on first launch.
 
 ## 0.5.0 · 2026-12-22
