@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- macOS app icon: an 824 px body centred on a 1024 px canvas, so it matches other Dock icons.
+       ../icon.icns is generated from this file: tauri icon app.svg -o <temp dir>, then copy icon.icns. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#34373e"/><stop offset="1" stop-color="#14151a"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".42"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7f8fa"/><stop offset="1" stop-color="#c9ccd3"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5cf2ae"/><stop offset="1" stop-color="#1cc983"/></linearGradient>
+    <linearGradient id="grey" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#969ba6"/><stop offset="1" stop-color="#6b707c"/></linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#444953"/><stop offset="1" stop-color="#30343c"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#34e39a" stop-opacity=".5"/><stop offset="1" stop-color="#34e39a" stop-opacity="0"/></radialGradient>
+    <clipPath id="clip"><path d="M383.4 100.0H640.6C722.2 100.0 763.0 100.0 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924.0 261.0 924.0 301.8 924.0 383.4V640.6C924.0 722.2 924.0 763.0 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763.0 924.0 722.2 924.0 640.6 924.0H383.4C301.8 924.0 261.0 924.0 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100.0 763.0 100.0 722.2 100.0 640.6V383.4C100.0 301.8 100.0 261.0 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261.0 100.0 301.8 100.0 383.4 100.0Z"/></clipPath>
+  </defs>
+  <path d="M383.4 100.0H640.6C722.2 100.0 763.0 100.0 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924.0 261.0 924.0 301.8 924.0 383.4V640.6C924.0 722.2 924.0 763.0 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763.0 924.0 722.2 924.0 640.6 924.0H383.4C301.8 924.0 261.0 924.0 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100.0 763.0 100.0 722.2 100.0 640.6V383.4C100.0 301.8 100.0 261.0 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261.0 100.0 301.8 100.0 383.4 100.0Z" fill="url(#body)"/>
+  <circle cx="664" cy="360" r="280" fill="url(#glow)" clip-path="url(#clip)"/>
+  <rect x="230" y="230" width="260" height="260" rx="66" fill="url(#white)"/>
+  <rect x="232" y="232" width="256" height="256" rx="64" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="534" y="230" width="260" height="260" rx="66" fill="url(#green)"/>
+  <rect x="536" y="232" width="256" height="256" rx="64" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="230" y="534" width="260" height="260" rx="66" fill="url(#grey)"/>
+  <rect x="232" y="536" width="256" height="256" rx="64" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="534" y="534" width="260" height="260" rx="66" fill="url(#dark)"/>
+  <rect x="536" y="536" width="256" height="256" rx="64" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <path d="M382.7 103.0H641.3C721.8 103.0 762.1 103.0 805.4 116.7C852.8 133.9 890.1 171.2 907.3 218.6C921.0 261.9 921.0 302.2 921.0 382.7V641.3C921.0 721.8 921.0 762.1 907.3 805.4C890.1 852.8 852.8 890.1 805.4 907.3C762.1 921.0 721.8 921.0 641.3 921.0H382.7C302.2 921.0 261.9 921.0 218.6 907.3C171.2 890.1 133.9 852.8 116.7 805.4C103.0 762.1 103.0 721.8 103.0 641.3V382.7C103.0 302.2 103.0 261.9 116.7 218.6C133.9 171.2 171.2 133.9 218.6 116.7C261.9 103.0 302.2 103.0 382.7 103.0Z" fill="none" stroke="url(#rim)" stroke-width="6"/>
+</svg>

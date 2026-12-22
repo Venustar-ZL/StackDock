@@ -165,7 +165,6 @@ pub async fn update_settings(
         state.db.set_setting("locale", locale)?;
         set_locale_setting(locale);
         crate::tray::refresh_menu(&app, &state);
-        crate::tray::refresh_tray_tooltip(&app, &state);
     }
     if let Some(close_to_tray) = input.close_to_tray {
         state.db.set_setting(

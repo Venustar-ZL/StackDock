@@ -4,11 +4,19 @@
 
 - Windows 可以在系统设置中开启本机 MCP，功能和权限与 macOS 相同。通信使用仅当前用户可访问的命名管道，不监听网络端口。
 - 关闭本机 MCP 时，立即断开正在等待结果的 AI 客户端。
+- macOS 菜单栏改用单色图标，随菜单栏深浅自动变色。
+- 重新绘制 macOS 程序坞图标，去掉厚边框，尺寸与其他应用一致。
+- 托盘和菜单栏菜单顶部显示正在运行和异常的服务数量。没有服务运行时，「停止全部服务」不可点。启动集合与「退出」之间增加分隔线。
+- macOS 安装镜像不再带 ad hoc 签名，打开 DMG 时通常不会再被拦截。应用未经 Apple 公证，首次启动仍可能需要放行。
 
 ### English
 
 - Local MCP is now available on Windows, with the same features and permissions as on macOS. It uses a named pipe that only the current user can access and opens no network port.
 - Turning local MCP off immediately disconnects AI clients that are still waiting for a result.
+- The macOS menu bar now uses a single-colour icon that adapts to light and dark menu bars.
+- The macOS Dock icon has been redrawn without the thick frame and now matches the size of other apps.
+- The tray and menu bar menu starts with the number of running and crashed services. Stop All Services is unavailable when nothing is running, and a separator now sits between launch sets and Quit.
+- The macOS disk image no longer has an ad hoc signature, so opening the DMG should normally not be blocked. The app is not notarized by Apple and may still need to be allowed on first launch.
 
 ## 0.5.0 · 2026-12-22
 

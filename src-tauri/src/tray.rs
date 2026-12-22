@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use serde_json::json;
 #[cfg(target_os = "macos")]
@@ -24,6 +24,14 @@ use crate::state::AppState;
 
 pub const TRAY_ID: &str = "stackdock-tray";
 static RECREATING_MAIN: AtomicBool = AtomicBool::new(false);
+/// Menu entries that follow the service counts without rebuilding a menu that may be open.
+static LIVE_ITEMS: Mutex<Option<LiveItems>> = Mutex::new(None);
+
+struct LiveItems {
+    status: MenuItem<tauri::Wry>,
+    stop_all: MenuItem<tauri::Wry>,
+    shown: (String, bool),
+}
 
 struct RecreateGuard;
 
@@ -33,7 +41,47 @@ impl Drop for RecreateGuard {
     }
 }
 
+fn status_line(running: i64, total: i64, crashed: i64) -> String {
+    let mut line = match (running, is_en()) {
+        (0, true) => "No services running".to_owned(),
+        (0, false) => "没有正在运行的服务".to_owned(),
+        (_, true) => format!("{running} of {total} services running"),
+        (_, false) => format!("{running} / {total} 个服务运行中"),
+    };
+    if crashed > 0 {
+        line += &if is_en() {
+            format!(" · {crashed} crashed")
+        } else {
+            format!(" · {crashed} 个异常")
+        };
+    }
+    line
+}
+
+/// The status line and whether there is anything to stop.
+fn live_state(state: &AppState, total: i64) -> (String, bool) {
+    let (running, crashed) = state.processes.running_and_crashed_counts();
+    (status_line(running, total, crashed), running > 0)
+}
+
+fn refresh_live_items(app: &AppHandle, total: i64) {
+    let handle = app.clone();
+    // Counting and updating both happen on the main thread, so the last update shown is the newest.
+    let _ = app.run_on_main_thread(move || {
+        let shown = live_state(&handle.state::<Arc<AppState>>(), total);
+        let mut live = LIVE_ITEMS.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(items) = live.as_mut().filter(|items| items.shown != shown) {
+            let _ = items.status.set_text(&shown.0);
+            let _ = items.stop_all.set_enabled(shown.1);
+            items.shown = shown;
+        }
+    });
+}
+
 fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
+    let total = state.db.count_summary().map_or(0, |counts| counts.1);
+    let shown = live_state(state, total);
+    let status_item = MenuItem::with_id(app, "status", &shown.0, false, None::<&str>)?;
     let show_item = MenuItem::with_id(
         app,
         "show",
@@ -45,7 +93,7 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         app,
         "stop_all",
         tr("停止全部服务", "Stop All Services"),
-        true,
+        shown.1,
         None::<&str>,
     )?;
     let refresh_item = MenuItem::with_id(
@@ -55,7 +103,6 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         None::<&str>,
     )?;
-    let sep = PredefinedMenuItem::separator(app)?;
     let quit_item = MenuItem::with_id(
         app,
         "quit",
@@ -64,7 +111,18 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         None::<&str>,
     )?;
 
-    let menu = Menu::with_items(app, &[&show_item, &stop_all_item, &refresh_item, &sep])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &status_item,
+            &PredefinedMenuItem::separator(app)?,
+            &show_item,
+            &stop_all_item,
+            &refresh_item,
+            &PredefinedMenuItem::separator(app)?,
+        ],
+    )?;
+    let mut has_sets = false;
     for project in state.db.list_projects().unwrap_or_default() {
         let Ok(flow) = crate::workflow::Workflow::load(&state.db, &project.id) else {
             continue;
@@ -78,9 +136,18 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
             #[cfg(not(windows))]
             let text = raw_text;
             menu.append(&MenuItem::with_id(app, id, text, true, None::<&str>)?)?;
+            has_sets = true;
         }
     }
+    if has_sets {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
     menu.append(&quit_item)?;
+    *LIVE_ITEMS.lock().unwrap_or_else(|p| p.into_inner()) = Some(LiveItems {
+        status: status_item,
+        stop_all: stop_all_item,
+        shown,
+    });
     Ok(menu)
 }
 
@@ -88,6 +155,8 @@ pub fn refresh_menu(app: &AppHandle, state: &AppState) {
     if let (Some(tray), Ok(new_menu)) = (app.tray_by_id(TRAY_ID), menu(app, state)) {
         let _ = tray.set_menu(Some(new_menu));
     }
+    // Catches a service that changed while the menu was being built.
+    refresh_tray_tooltip(app, state);
     #[cfg(target_os = "macos")]
     refresh_macos_app_menu(app);
 }
@@ -231,7 +300,10 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
             let _ = (tray, event);
         });
 
-    if let Some(icon) = app.default_window_icon() {
+    if cfg!(target_os = "macos") {
+        // A template image: macOS colours it to match the menu bar, like every other item there.
+        builder = builder.icon_templated(tauri::include_image!("icons/macos/tray.png"));
+    } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
@@ -461,11 +533,33 @@ pub fn refresh_tray_tooltip(app: &AppHandle, state: &AppState) {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_tooltip(Some(text));
     }
+    refresh_live_items(app, total_services);
 }
 
 #[cfg(test)]
 mod tests {
-    use super::rect_has_visible_overlap;
+    use super::{rect_has_visible_overlap, status_line};
+
+    #[test]
+    fn menu_status_line_reports_running_and_crashed_services() {
+        // The locale is process-wide and other tests change it, so accept either language.
+        let one_of = |line: String, zh: &str, en: &str| assert!(line == zh || line == en, "{line}");
+        one_of(
+            status_line(0, 4, 0),
+            "没有正在运行的服务",
+            "No services running",
+        );
+        one_of(
+            status_line(3, 8, 0),
+            "3 / 8 个服务运行中",
+            "3 of 8 services running",
+        );
+        one_of(
+            status_line(3, 8, 1),
+            "3 / 8 个服务运行中 · 1 个异常",
+            "3 of 8 services running · 1 crashed",
+        );
+    }
 
     #[test]
     fn monitor_overlap_handles_negative_and_extreme_coordinates_without_overflow() {
