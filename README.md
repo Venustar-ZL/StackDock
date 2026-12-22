@@ -247,6 +247,7 @@ StackDock/
 ├── frontend/                       # React 19 + TypeScript + Vite 6 + Tailwind v4
 └── scripts/
     ├── build-release.ps1           # Windows 一键发布打包脚本
+    ├── build-icons.mjs             # 重新生成全部应用图标
     ├── build-release-macos.sh      # macOS DMG 一键发布打包脚本
     └── measure-memory-windows.ps1  # Windows 发布版与 WebView2 进程内存测量
 ```

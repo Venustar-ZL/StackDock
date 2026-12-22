@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <!-- macOS app icon: an 824 px body centred on a 1024 px canvas, so it matches other Dock icons.
-       ../icon.icns is generated from this file: tauri icon app.svg -o <temp dir>, then copy icon.icns. -->
+       ../icon.icns is generated from this file by scripts/build-icons.mjs. -->
   <defs>
     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#34373e"/><stop offset="1" stop-color="#14151a"/></linearGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/></linearGradient>

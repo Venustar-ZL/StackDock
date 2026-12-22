@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
   <!-- macOS menu bar template: only the alpha channel is used, 16 pt artwork in 22 pt.
-       tray.png is generated from this file: tauri icon tray.svg -p 44 -o <temp dir>. -->
+       tray.png is generated from this file by scripts/build-icons.mjs. -->
   <rect x="24" y="6" width="14" height="14" rx="4"/>
   <rect x="7.5" y="7.5" width="11" height="11" rx="2.5" fill="none" stroke="#000" stroke-width="3"/>
   <rect x="7.5" y="25.5" width="11" height="11" rx="2.5" fill="none" stroke="#000" stroke-width="3"/>

@@ -247,6 +247,7 @@ StackDock/
 ├── frontend/                       # React 19 + TypeScript + Vite 6 + Tailwind v4
 └── scripts/
     ├── build-release.ps1           # Windows release packaging script
+    ├── build-icons.mjs             # Rebuilds every app icon
     ├── build-release-macos.sh      # macOS DMG release packaging script
     └── measure-memory-windows.ps1  # Memory sampling for the Windows release and its WebView2 processes
 ```
