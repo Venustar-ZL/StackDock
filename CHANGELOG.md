@@ -1,5 +1,15 @@
 # 版本记录 · Changelog
 
+## 未发布
+
+- Windows 可以在系统设置中开启本机 MCP，功能和权限与 macOS 相同。通信使用仅当前用户可访问的命名管道，不监听网络端口。
+- 关闭本机 MCP 时，立即断开正在等待结果的 AI 客户端。
+
+### English
+
+- Local MCP is now available on Windows, with the same features and permissions as on macOS. It uses a named pipe that only the current user can access and opens no network port.
+- Turning local MCP off immediately disconnects AI clients that are still waiting for a result.
+
 ## 0.5.0 · 2026-12-22
 
 - 整组启动时，每个服务显示排队中、构建中、等待端口或已就绪及耗时，项目标题显示就绪数量。配置了预期端口的服务在端口监听后才算就绪。

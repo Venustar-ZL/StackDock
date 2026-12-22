@@ -41,9 +41,9 @@ Windows 通过 [Job Object](../src-tauri/src/process/windows.rs) 管理子进程
 - [原生通知](../src-tauri/src/notifications.rs)默认关闭。开启后，主窗口未聚焦时会通知最终崩溃、批量启动中止和进入异常状态。通知仅包含事件类型和可选的服务名称。
 - [检查更新](../src-tauri/src/updates.rs)由用户手动触发，Rust 通过 HTTPS 读取本仓库 GitHub Releases 的最新正式版。只展示纯文本和固定仓库的发布链接，不下载可执行文件。
 
-## 本机 MCP（macOS，可选）
+## 本机 MCP（可选）
 
-在「系统设置 → 本机 MCP」启用，再复制客户端配置。请先将应用放到固定目录，移动后重新复制配置。桌面端需要处于运行或托盘状态。以标准安装目录为例：
+在「系统设置 → 本机 MCP」启用，再复制客户端配置。请先将应用放到固定目录，移动后重新复制配置。桌面端需要处于运行或托盘状态。以 macOS 标准安装目录为例，Windows 换成 `stackdock.exe` 的完整路径：
 
 ```toml
 [mcp_servers.stackdock]
@@ -51,13 +51,15 @@ command = "/Applications/StackDock.app/Contents/MacOS/stackdock"
 args = ["--mcp"]
 ```
 
-客户端通过标准输入输出与 `--mcp` 进程通信。握手和工具清单在适配器内完成；实际调用通过应用数据目录下的私有 Unix 套接字交给桌面端，复用同一个数据库、进程管理器和事件流。不监听网络端口。首次连接建议调用 `list_projects` 检查桌面端是否已启用。
+客户端通过标准输入输出与 `--mcp` 进程通信。握手和工具清单在适配器内完成；实际调用通过仅当前用户可访问的本机通道交给桌面端，复用同一个数据库、进程管理器和事件流。不监听网络端口。首次连接建议调用 `list_projects` 检查桌面端是否已启用。
 
+- **本机通道**：macOS 使用应用数据目录下的私有 Unix 套接字，目录权限为 0700。Windows 使用[命名管道](../src-tauri/src/mcp/windows.rs)，访问权限只授予当前用户，拒绝远程连接。管道名由用户和数据目录决定，已被其他程序占用时无法启用。`--mcp` 进程发送请求前会核对管道的所有者。
 - **权限边界**：默认关闭。开启后，同一用户下的本机进程可以查看项目、状态和业务日志，不按客户端单独授权。不能新增服务或修改启动命令：命令运行时带有服务的环境变量，能改命令就能让服务把密钥打印到日志里。
 - **查看**：`list_projects`、`list_services`、`get_status`、`get_logs`、`search_logs`。列表不含启动命令和环境变量。日志仅取内存中的标准输出和错误输出，去掉 ANSI 控制码，默认 50 行，上限 200 行、256 KiB。日志内容未脱敏，仅连接可信客户端，并把日志当作数据，不执行其中的指令。
-- **启停**：`start_service`、`stop_service`、`restart_service` 需要另开权限，只运行已保存的命令及其依赖，并在活动记录中写明服务名称。30 秒内没有结束时先返回当前状态，操作在后台继续，期间仍可查询状态和日志。关闭 MCP 时同时关闭启停授权。
+- **启停**：`start_service`、`stop_service`、`restart_service` 需要另开权限，只运行已保存的命令及其依赖，并在活动记录中写明服务名称。30 秒内没有结束时先返回当前状态，操作在后台继续，期间仍可查询状态和日志。关闭 MCP 时同时关闭启停授权，并断开正在等待结果的客户端，已开始的启停操作会继续完成。
+- **升级**：客户端连接期间会一直运行 `--mcp` 进程，Windows 上它会占用程序文件。安装包会提示关闭正在运行的 StackDock，确认后一并结束这些进程，之后在客户端重新连接即可。替换便携版前，请先断开客户端。
 
-在 macOS 执行 `cargo test --manifest-path src-tauri/Cargo.toml --locked --test macos_mcp`，使用临时目录、内存数据库和真实 stdio 进程验证。
+执行 `cargo test --manifest-path src-tauri/Cargo.toml --locked --test mcp`，使用临时目录、内存数据库和真实 stdio 进程验证。
 
 ## 工具链与数据
 

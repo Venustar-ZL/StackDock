@@ -4,35 +4,20 @@ use crate::error::{AppError, AppResult};
 use crate::state::{default_data_dir, AppState};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Read, Write};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt};
-use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 
 mod tools;
+#[cfg_attr(unix, path = "mcp/unix.rs")]
+#[cfg_attr(windows, path = "mcp/windows.rs")]
+mod transport;
 
 const MAX_REQUEST: usize = 1024 * 1024;
 const MAX_RESPONSE: u64 = 4 * 1024 * 1024;
 
-pub(crate) fn private_dir(data: &Path) -> io::Result<PathBuf> {
-    let dir = data.join("ipc");
-    match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-        other => other?,
-    }
-    let metadata = dir.symlink_metadata()?;
-    if !metadata.is_dir()
-        || metadata.mode() & 0o077 != 0
-        || metadata.uid() != unsafe { libc::geteuid() }
-    {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "StackDock IPC needs a private directory (0700)",
-        ));
-    }
-    Ok(dir)
+fn already_running() -> io::Error {
+    io::Error::new(io::ErrorKind::AddrInUse, "MCP is already running")
 }
 
 #[derive(Default)]
@@ -59,39 +44,31 @@ impl Server {
             state.db.set_setting("mcp_control", "false")?;
             state.db.set_setting("mcp_enabled", "false")?;
             if server.is_some() {
-                // A socket file left behind is harmless: enabling again replaces it.
-                let _ = std::fs::remove_file(state.data_dir.join("ipc").join("mcp.sock"));
+                transport::cleanup(&state.data_dir);
             }
             return Ok(());
         }
         if task.is_some() {
             return Ok(());
         }
-        let fail = |e: io::Error| AppError::Internal(format!("MCP: {e}"));
-        let path = private_dir(&state.data_dir).map_err(fail)?.join("mcp.sock");
-        if path.exists() {
-            match UnixStream::connect(&path) {
-                Ok(_) => return Err(AppError::Internal("MCP is already running".into())),
-                Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => {
-                    std::fs::remove_file(&path).map_err(fail)?
-                }
-                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-                Err(e) => return Err(fail(e)),
-            }
-        }
-        let listener = UnixListener::bind(path).map_err(fail)?;
-        listener.set_nonblocking(true).map_err(fail)?;
+        let mut listener = {
+            let runtime = tauri::async_runtime::handle();
+            let _runtime = runtime.inner().enter();
+            transport::Listener::bind(&state.data_dir)
+                .map_err(|e| AppError::Internal(format!("MCP: {e}")))?
+        };
         state.db.set_setting("mcp_enabled", "true")?;
         let weak = Arc::downgrade(state);
         *task = Some(tauri::async_runtime::spawn(async move {
-            let listener =
-                tokio::net::UnixListener::from_std(listener).expect("non-blocking MCP listener");
             let slots = Arc::new(tokio::sync::Semaphore::new(8));
+            // Dropped with this task, so turning MCP off also disconnects waiting clients.
+            let mut clients = tokio::task::JoinSet::new();
             loop {
+                while clients.try_join_next().is_some() {}
                 let Ok(permit) = slots.clone().acquire_owned().await else {
                     break;
                 };
-                let (stream, _) = match listener.accept().await {
+                let stream = match listener.accept().await {
                     Ok(peer) => peer,
                     Err(err) => {
                         tracing::warn!("MCP accept: {err}");
@@ -100,7 +77,7 @@ impl Server {
                     }
                 };
                 let Some(state) = weak.upgrade() else { break };
-                tokio::spawn(async move {
+                clients.spawn(async move {
                     let _permit = permit;
                     if let Err(err) = serve(stream, state).await {
                         tracing::debug!("MCP client disconnected: {err}");
@@ -112,9 +89,12 @@ impl Server {
     }
 }
 
-async fn serve(stream: tokio::net::UnixStream, state: Arc<AppState>) -> io::Result<()> {
+async fn serve(
+    stream: impl AsyncRead + AsyncWrite + Unpin,
+    state: Arc<AppState>,
+) -> io::Result<()> {
     let mut data = Vec::new();
-    let (reader, mut out) = stream.into_split();
+    let (reader, mut out) = tokio::io::split(stream);
     let mut input = BufReader::new(reader.take(MAX_REQUEST as u64 + 1));
     tokio::time::timeout(Duration::from_secs(5), input.read_until(b'\n', &mut data)).await??;
     if data.len() > MAX_REQUEST || data.last() != Some(&b'\n') {
@@ -132,6 +112,7 @@ async fn serve(stream: tokio::net::UnixStream, state: Arc<AppState>) -> io::Resu
     if bytes.len() as u64 >= MAX_RESPONSE {
         bytes = serde_json::to_vec(&tool_error("Result too large. Narrow your query."))?;
     }
+    bytes.push(b'\n');
     tokio::time::timeout(Duration::from_secs(5), out.write_all(&bytes)).await??;
     Ok(())
 }
@@ -141,15 +122,20 @@ fn tool_error(text: &str) -> Value {
 }
 
 fn forward(params: &Value) -> io::Result<Value> {
-    let path = private_dir(&default_data_dir())?.join("mcp.sock");
-    let mut stream = UnixStream::connect(path)?;
-    stream.set_read_timeout(Some(Duration::from_secs(120)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
-    serde_json::to_writer(&mut stream, params)?;
-    stream.write_all(b"\n")?;
-    let mut buf = Vec::new();
-    stream.take(MAX_RESPONSE).read_to_end(&mut buf)?;
-    Ok(serde_json::from_slice(&buf)?)
+    let mut data = serde_json::to_vec(params)?;
+    data.push(b'\n');
+    let exchange = async {
+        let mut stream = transport::connect(&default_data_dir()).await?;
+        stream.write_all(&data).await?;
+        let mut reply = Vec::new();
+        let mut stream = BufReader::new(stream.take(MAX_RESPONSE + 1));
+        stream.read_until(b'\n', &mut reply).await?;
+        Ok(serde_json::from_slice(&reply)?)
+    };
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(async { tokio::time::timeout(Duration::from_secs(120), exchange).await? })
 }
 
 fn error(id: Value, code: i32, message: &str) -> Value {

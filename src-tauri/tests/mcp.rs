@@ -1,17 +1,41 @@
-#![cfg(target_os = "macos")]
-
 use serde_json::{json, Value};
 use stackdock_lib::{db::Database, secrets::InMemorySecretStore, state::AppState};
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+// Stopping a service on Windows launches the current executable again to send Ctrl+C. The standard
+// test harness would run every test in that copy, which stops a service again, and so on.
+fn main() {
+    #[cfg(windows)]
+    stackdock_lib::console_ctrl::run_helper_if_requested();
+    mcp_stdio_permissions_and_process_lifecycle();
+    println!("mcp_stdio_permissions_and_process_lifecycle ... ok");
+}
+
+fn adapter(data: &Path) -> Child {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_stackdock"));
+    // Debug builds are console programs and would open a terminal window each time.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+    cmd.env("STACKDOCK_DATA_DIR", data)
+        .arg("--mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap()
+}
+
 // Use the packaged entry point and real IPC, without launching a WebView,
 // accessing the user's keychain or changing their configuration.
-#[test]
 fn mcp_stdio_permissions_and_process_lifecycle() {
+    // Socket paths are limited to about 100 bytes.
+    #[cfg(unix)]
     let dir = tempfile::tempdir_in("/tmp").unwrap();
+    #[cfg(windows)]
+    let dir = tempfile::Builder::new().prefix("数据 ").tempdir().unwrap();
     let db = Arc::new(Database::open_in_memory().unwrap());
     let state = AppState::with_parts(
         db.clone(),
@@ -19,13 +43,7 @@ fn mcp_stdio_permissions_and_process_lifecycle() {
         dir.path().into(),
     );
     let rpc = |method: &str, params: Value| {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_stackdock"))
-            .env("STACKDOCK_DATA_DIR", dir.path())
-            .arg("--mcp")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let mut child = adapter(dir.path());
         let request = json!({"jsonrpc":"2.0","id":3,"method":method,"params":params});
         writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
         let out = child.wait_with_output().unwrap();
@@ -64,10 +82,15 @@ fn mcp_stdio_permissions_and_process_lifecycle() {
             serde_json::from_value(json!({"name":"验证","root_dir":dir.path()})).unwrap(),
         )
         .unwrap();
+    let command = if cfg!(windows) {
+        "echo \u{1b}[32mREADY\u{1b}[0m& ping -n 60 127.0.0.1 >NUL"
+    } else {
+        "printf '\\033[32mREADY\\033[0m\\n'; exec sleep 60"
+    };
     let add = |name: &str, port: Option<u16>| {
         let input = json!({"project_id":project.id,"name":name,"kind":"custom",
             "root_dir":dir.path(),"expected_port":port,
-            "command":"printf '\\033[32mREADY\\033[0m\\n'; exec sleep 60"});
+            "command":command});
         db.create_service(serde_json::from_value(input).unwrap())
             .unwrap()
     };
@@ -114,13 +137,7 @@ fn mcp_stdio_permissions_and_process_lifecycle() {
     flow.requires
         .insert(demo.id.clone(), vec![database.id.clone()]);
     flow.save(&db, &project.id).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_stackdock"))
-        .env("STACKDOCK_DATA_DIR", dir.path())
-        .arg("--mcp")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
+    let mut child = adapter(dir.path());
     let mut stdin = child.stdin.take().unwrap();
     let mut replies = BufReader::new(child.stdout.take().unwrap()).lines();
     let asked = Instant::now();
@@ -135,10 +152,54 @@ fn mcp_stdio_permissions_and_process_lifecycle() {
     call("stop_service", json!({"service_id":database.id})).unwrap();
     let reply: Value = serde_json::from_str(&replies.next().unwrap().unwrap()).unwrap();
     assert_eq!(reply["id"], 1);
+
+    // A burst of requests larger than the number of clients served at once.
+    for id in 10..40 {
+        let request = json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+            "params":{"name":"list_services"}});
+        writeln!(stdin, "{request}").unwrap();
+    }
+    let mut answered: Vec<i64> = (10..40)
+        .map(|_| {
+            let reply: Value = serde_json::from_str(&replies.next().unwrap().unwrap()).unwrap();
+            assert!(reply["result"]["isError"].is_null(), "{reply}");
+            reply["id"].as_i64().unwrap()
+        })
+        .collect();
+    answered.sort_unstable();
+    assert_eq!(answered, (10..40).collect::<Vec<_>>());
+
+    // Turning it off disconnects a client that is still waiting, and it can be turned on again
+    // right away.
+    let params = json!({"name":"start_service","arguments":{"service_id":demo.id}});
+    let request = json!({"jsonrpc":"2.0","id":50,"method":"tools/call","params":params});
+    writeln!(stdin, "{request}").unwrap();
+    std::thread::sleep(Duration::from_secs(1));
+    let asked = Instant::now();
+    state.mcp.configure(&state, false).unwrap();
+    let reply: Value = serde_json::from_str(&replies.next().unwrap().unwrap()).unwrap();
+    assert_eq!(
+        (&reply["id"], &reply["result"]["isError"]),
+        (&json!(50), &json!(true))
+    );
+    assert!(asked.elapsed() < Duration::from_secs(5));
+    assert!(call("list_projects", json!({})).is_err());
+    state.mcp.configure(&state, true).unwrap();
+    assert!(call("list_projects", json!({})).is_ok());
     drop(stdin);
     assert!(child.wait().unwrap().success());
 
+    // Another instance cannot take over the same data directory.
+    let other = AppState::with_parts(
+        Arc::new(Database::open_in_memory().unwrap()),
+        Arc::new(InMemorySecretStore::new()),
+        dir.path().into(),
+    );
+    assert!(other.mcp.configure(&other, true).is_err());
+    assert!(call("list_projects", json!({})).is_ok());
+
     // Turning it off works even when its directory is no longer private.
+    #[cfg(unix)]
     std::fs::set_permissions(
         dir.path().join("ipc"),
         std::os::unix::fs::PermissionsExt::from_mode(0o755),
@@ -148,4 +209,5 @@ fn mcp_stdio_permissions_and_process_lifecycle() {
     assert_eq!(db.get_setting("mcp_enabled", "missing"), "false");
     assert_eq!(db.get_setting("mcp_control", "missing"), "false");
     assert!(call("list_projects", json!({})).is_err());
+    state.processes.stop_all_blocking();
 }
