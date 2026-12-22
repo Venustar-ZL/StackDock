@@ -38,9 +38,9 @@
 | 测试环境 | 正常启动 30 秒后 | 关窗驻留约 60 秒后 | 统计口径 |
 | --- | ---: | ---: | --- |
 | Apple M4 · macOS 27.2.1 · v0.2.0 | 92.91 MiB | **36.36 MiB** | 宿主与 WebKit 物理内存占用，三轮中位数 |
-| Windows 11 x64 · 200% 缩放 · 9a0886f | 180.64 MiB | **5.14 MiB** | 宿主与 WebView2 私有工作集，三轮中位数 |
+| Windows 11 x64 · 200% 缩放 · v0.5.0 | 171.73 MiB | **5.16 MiB** | 宿主与 WebView2 私有工作集，三轮中位数 |
 
-两组测试均为空项目，未启动服务。系统计数器不同，请在同一平台内比较两种状态。Windows 开窗后的数字主要随 WebView2 GPU 进程波动，约 2 分钟后稳定在 135–142 MiB。[实测数据与复测方法](docs/PERFORMANCE.md) · [应用架构](docs/ARCHITECTURE.md)
+两组测试均为空项目，未启动服务。系统计数器不同，请在同一平台内比较两种状态。Windows 开窗后的数字主要随 WebView2 GPU 进程波动，约 2 分钟后降到 118–138 MiB。[实测数据与复测方法](docs/PERFORMANCE.md) · [应用架构](docs/ARCHITECTURE.md)
 
 ### 与常见方式的差异
 
@@ -48,7 +48,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 
 | 维度 | StackDock | 重型 IDE Services 面板 | 命令行脚本 / 终端复用 | Docker Compose |
 | --- | --- | --- | --- | --- |
-| Windows 11 空载内存 | 托盘约 5 MiB，开窗稳定后约 135–142 MiB | 同时跑多模块常占数 GB | 极低，但缺少图形化视图 | 需常驻容器引擎与虚拟机 |
+| Windows 11 空载内存 | 托盘约 5 MiB，开窗约 2 分钟后 118–138 MiB | 同时跑多模块常占数 GB | 极低，但缺少图形化视图 | 需常驻容器引擎与虚拟机 |
 | 多模块与多 JDK | 自动扫描 Maven / Gradle，按服务隔离 JDK 8/17/21 | 支持完整，但绑定重型工程索引 | 需手动维护环境变量脚本 | 需为各服务维护镜像与卷挂载 |
 | 进程清理 | Windows 使用 Job Object，macOS 使用进程组 | 偶发残留子进程或守护进程 | 强制关闭终端常残留孤儿进程 | 随容器生命周期统一回收 |
 | 业务仓库侵入 | 零侵入，配置只存本机 SQLite | 依赖 `.idea/` 等工程目录 | 常需在仓库放启动脚本或配置 | 需维护 `compose.yml` 与 `Dockerfile` |
@@ -58,26 +58,22 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 
 ## 界面预览
 
-### macOS · 运行总览
+### 服务台与日志
 
-在 Apple Silicon Mac 上使用 v0.2.0 启动两个 Node.js 服务、一个 Python 服务和一个 Java JAR。总览中的内存数值来自这四个示例服务，应用自身的空载数据见[性能测量](docs/PERFORMANCE.md)。
+在 Windows 11 上使用 v0.5.0 启动 Node.js、Java、Go 和 Python 各一个示例服务。界面中的内存数值来自这四个服务，应用自身的空载数据见[性能测量](docs/PERFORMANCE.md)。macOS 版布局相同，窗口按钮和快捷键按系统习惯显示。
 
-![macOS 深色运行总览，四个示例服务全部运行，右侧为活动记录](docs/assets/macos-overview.jpg)
+![深色服务台，左侧列出四个运行中的示例服务，右侧为 Node.js 服务的实时日志](docs/assets/dock-dark.png)
 
 <details>
-<summary>查看 macOS 浅色监控、Windows 进程树与模块拓扑</summary>
+<summary>查看服务监控与浅色运行总览</summary>
 
-#### macOS · Java 服务监控
+#### Java 服务监控
 
-![macOS 浅色监控页，显示 Java 服务内存、CPU 趋势、进程和 8080 监听端口](docs/assets/macos-monitor-light.jpg)
+![深色监控页，显示 Java 服务的运行时长、内存、CPU、日志健康和内存趋势](docs/assets/monitor-dark.png)
 
-#### Windows v0.1.0 · 实时监控与进程树
+#### 运行总览
 
-![深色监控视图](docs/assets/monitor-dark.png)
-
-#### Windows v0.1.0 · 模块拓扑与架构概览
-
-![浅色架构概览](docs/assets/overview-light.png)
+![浅色运行总览，显示没有发现问题、四个服务的资源占用和活动记录](docs/assets/overview-light.png)
 
 </details>
 
@@ -106,15 +102,18 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 - **环境切换与安全凭据**：支持项目级运行环境覆盖；敏感密钥存入系统凭据库（不可用时自动降级为 AES-256-GCM 加密文件），在环境变量中通过 `{{secret:KEY}}` 安全注入。
 
 ### 4. 高吞吐日志终端、架构洞察与桌面体验
-- **虚拟化日志终端**：每服务独立有界环形缓冲（默认 3,000 行，可调至 20,000 行；正文上限 4 MiB，单行 64 KiB 截断）、50ms 批处理按需推流、UTF-8 优先 + GBK 回退自动解码防中文乱码、ANSI 色彩、`Ctrl+F`（macOS 用 `⌘F`）关键词/级别检索、上一个/下一个错误跳转、聚合日志与 TraceId 筛选、`localhost:PORT` 一键打开浏览器、日志导出。
+- **虚拟化日志终端**：每服务独立有界环形缓冲（默认 3,000 行，可调至 20,000 行；正文上限 4 MiB，单行 64 KiB 截断）、50ms 批处理按需推流、UTF-8 优先 + GBK 回退自动解码防中文乱码、ANSI 色彩、`Ctrl+F`（macOS 用 `⌘F`）关键词/级别检索、上一个/下一个错误跳转、聚合日志与 TraceId 筛选、独立的日志主题、`localhost:PORT` 一键打开浏览器、日志导出。
 - **架构概览与变更检测**：可视化展示多模块依赖拓扑、中间件（MySQL / Redis / Nacos / Kafka / LLM 等）与精简目录树；自动检测本模块及传递依赖模块的源码、构建文件或产物 JAR 变更并提示重启。
 - **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。
 - **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。
+- **本机 MCP（macOS，可选）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcpmacos可选)。
 - **桌面级细节**：单实例防重复打开并自动唤起主窗口、支持开机自启与静默启动至托盘、可选后台原生系统通知与手动检查正式版更新、`Ctrl+K`（macOS 用 `⌘K`）查找并启停服务与启动集合、深色 / 浅色 / 跟随系统主题、未保存配置防丢保护、内置离线 Geist / Geist Mono 字体与自定义字体字号，并原生支持 **简体中文 / English / 跟随系统** 即时切换（覆盖界面、托盘菜单与后端诊断提示）。
 
 ---
 
 ## 下载与安装
+
+> 当前源码为 v0.5.0 候选版。下方下载链接仍指向 v0.4.0 正式版，其中不含新版界面、conda 环境支持、按项目选择 Python / Node.js / Go，以及 macOS 本机 MCP。详见[版本记录](CHANGELOG.md)。
 
 从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.4.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/SHA256SUMS.txt)。
 
@@ -139,7 +138,7 @@ Get-FileHash .\StackDock_0.4.0_x64-setup.exe -Algorithm SHA256
 1. 打开 **工具链 → 自动探测本机**，检查项目需要的运行时和构建工具。未识别的工具链可手动添加。
 2. 按 `Ctrl+O`（macOS 用 `⌘O`）或点击 **导入项目**，选择你信任的项目根目录，勾选需要运行的服务，点击 **导入选中服务**。
 3. 在 **服务台 → 配置与环境** 检查工作目录、预构建和启动命令。普通环境变量以明文保存在 SQLite，敏感值请使用 `{{secret:KEY}}` 引用。
-4. 启动服务，在 **实时日志** 检查启动结果和端口。结束开发时点击 **停止全部**，默认关闭窗口后服务仍在后台运行。macOS 上按 `⌘Q` 可完全退出。
+4. 启动服务，在 **日志** 检查启动结果和端口。结束开发时点击 **停止全部**，默认关闭窗口后服务仍在后台运行。macOS 上按 `⌘Q` 可完全退出。
 
 [版本记录](CHANGELOG.md) · [安全说明](SECURITY.md) · [第三方许可](THIRD_PARTY_NOTICES.md) · [贡献指南](CONTRIBUTING.md)
 

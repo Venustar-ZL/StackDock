@@ -38,9 +38,9 @@ Built with **Rust + Tauri v2 + React 19 + SQLite WAL**, **StackDock** focuses st
 | Test environment | 30 s after launch | About 60 s after closing the window | Metric |
 | --- | ---: | ---: | --- |
 | Apple M4 · macOS 27.2.1 · v0.2.0 | 92.91 MiB | **36.36 MiB** | Host and WebKit physical footprint, median of three runs |
-| Windows 11 x64 · 200% scaling · 9a0886f | 180.64 MiB | **5.14 MiB** | Host and WebView2 private working set, median of three runs |
+| Windows 11 x64 · 200% scaling · v0.5.0 | 171.73 MiB | **5.16 MiB** | Host and WebView2 private working set, median of three runs |
 
-Both tests used an empty project list with no running services. The counters differ across systems, so compare the two states within each platform. On Windows the open-window figure moves mostly with the WebView2 GPU process and settles at 135–142 MiB after about 2 minutes. [Measurements and methodology](docs/PERFORMANCE.md) · [Architecture](docs/ARCHITECTURE.md)
+Both tests used an empty project list with no running services. The counters differ across systems, so compare the two states within each platform. On Windows the open-window figure moves mostly with the WebView2 GPU process and drops to 118–138 MiB after about 2 minutes. [Measurements and methodology](docs/PERFORMANCE.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ### Where StackDock Fits
 
@@ -48,7 +48,7 @@ StackDock does not replace your code editor or Docker for databases and middlewa
 
 | Aspect | StackDock | IDE Services Panel | Shell Scripts / Terminal Multiplexers | Docker Compose |
 | --- | --- | --- | --- | --- |
-| Windows 11 idle memory | ~5 MiB in tray (~135–142 MiB once the open window settles) | Often several GB across multi-module workspaces | Minimal, with no dedicated GUI | Requires container daemon and VM |
+| Windows 11 idle memory | ~5 MiB in tray (118–138 MiB about 2 minutes after opening) | Often several GB across multi-module workspaces | Minimal, with no dedicated GUI | Requires container daemon and VM |
 | Multi-module & JDKs | Auto-scans Maven/Gradle; per-service JDK 8/17/21 | Full support, tied to heavy IDE indexing | Manual env scripts per service | Requires images and volume mounts |
 | Process cleanup | Job Objects on Windows and process groups on macOS | Occasional lingering daemons or child processes | Closing terminals often leaves orphan processes | Managed cleanly by container lifecycle |
 | Repo intrusion | None; config stays in local SQLite | Uses `.idea/` or workspace files | Often adds scripts or Procfiles to repos | Requires `compose.yml` and Dockerfiles |
@@ -58,26 +58,22 @@ StackDock does not replace your code editor or Docker for databases and middlewa
 
 ## Screenshots
 
-### macOS · Running services
+### Dock and logs
 
-This v0.2.0 session on Apple Silicon runs two Node.js services, one Python service and one Java JAR. The memory total in Overview belongs to those four sample services. See [idle measurements](docs/PERFORMANCE.md) for StackDock itself.
+This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java, Go and Python. The memory figures belong to those four services. See [idle measurements](docs/PERFORMANCE.md) for StackDock itself. The macOS layout is the same, with window buttons and shortcuts following the system.
 
-![Dark macOS overview with four running services and their activity history](docs/assets/macos-overview-en.jpg)
+![Dark dock with four running sample services on the left and the live log of the Node.js service on the right](docs/assets/dock-dark-en.png)
 
 <details>
-<summary>See the macOS service monitor, Windows process tree and module topology</summary>
+<summary>See the service monitor and the light overview</summary>
 
-#### macOS · Java service monitor
+#### Java service monitor
 
-![Light macOS monitor showing the Java process, memory and CPU trends, and port 8080](docs/assets/macos-monitor-light-en.jpg)
+![Dark monitor showing uptime, memory, CPU, log health and the memory trend of the Java service](docs/assets/monitor-dark-en.png)
 
-#### Windows v0.1.0 · Resource monitor and process tree
+#### Overview
 
-![Dark service monitor](docs/assets/monitor-dark.png)
-
-#### Windows v0.1.0 · Module topology and architecture
-
-![Light architecture overview](docs/assets/overview-light.png)
+![Light overview reporting no problems, with resource usage of four services and the activity log](docs/assets/overview-light-en.png)
 
 </details>
 
@@ -106,15 +102,18 @@ This v0.2.0 session on Apple Silicon runs two Node.js services, one Python servi
 - **Environments & Secret Vault**: Switch project-level environment variable profiles; store sensitive tokens in the OS keyring (with automatic AES-256-GCM encrypted file fallback) and inject them safely via `{{secret:KEY}}`.
 
 ### 4. High-Throughput Logs, Architecture Insights & Desktop Craft
-- **Virtualized Log Terminal**: Bounded per-service ring buffer (default 3,000 lines, configurable up to 20,000; 4 MiB text cap, 64 KiB single-line truncation), 50ms batched push, UTF-8 with GBK fallback to prevent garbled CJK output on Windows, full ANSI colors, `Ctrl+F` (`⌘F` on macOS) search & level filters, previous/next error navigation, aggregated multi-service logs with TraceId search, clickable `localhost:PORT` links, and `.log` export.
+- **Virtualized Log Terminal**: Bounded per-service ring buffer (default 3,000 lines, configurable up to 20,000; 4 MiB text cap, 64 KiB single-line truncation), 50ms batched push, UTF-8 with GBK fallback to prevent garbled CJK output on Windows, full ANSI colors, `Ctrl+F` (`⌘F` on macOS) search & level filters, previous/next error navigation, aggregated multi-service logs with TraceId search, a separate log theme, clickable `localhost:PORT` links, and `.log` export.
 - **Architecture Overview & Staleness Detection**: Visualizes multi-module dependency graphs, detected middleware (MySQL / Redis / Nacos / Kafka / LLM, etc.), and a concise directory tree; flags running services when source files, build scripts, or JAR artifacts change across transitive dependencies.
 - **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
+- **Local MCP (macOS, optional)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcpmacos可选) (Chinese).
 - **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications & on-demand GitHub stable update checks, `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
 
 ---
 
 ## Download & Install
+
+> The source tree contains the v0.5.0 release candidate. Downloads below still point to the v0.4.0 stable release, which does not include the new interface, conda environments, per-project Python, Node.js and Go, or local MCP on macOS. See the [changelog](CHANGELOG.md).
 
 Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.4.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/SHA256SUMS.txt).
 

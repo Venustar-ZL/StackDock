@@ -1,6 +1,6 @@
 # 版本记录 · Changelog
 
-## 0.5.0 · 未发布
+## 0.5.0 · 候选版，尚未发布 · Release candidate, unreleased
 
 - 整组启动时，每个服务显示排队中、构建中、等待端口或已就绪及耗时，项目标题显示就绪数量。配置了预期端口的服务在端口监听后才算就绪。
 - 服务构建失败、启动失败或异常退出时，提示会写明服务名称并一直保留。点「查看日志」或点列表中的失败服务，直接跳到最可能的出错行。
@@ -10,6 +10,7 @@
 - `Ctrl+K` 可以查找启动集合，用 `Ctrl+Enter` 启动或停止，用 `Shift+Enter` 重启。服务列表支持方向键。
 - 主题新增「跟随系统」。设置修改后立即生效，不再需要保存。
 - 移除服务和停止全部需要再点一次确认。部分服务运行时，项目可以「启动其余」或停止整组。
+- 鼠标移到项目标题上时，启动和停止按钮不再移位，避免误点「编辑项目组」。
 - 收起导航的按钮移到顶栏最左侧，快捷键 `Ctrl+B`。项目折叠状态、列表宽度和日志换行设置在重启后保留。
 - Python、Node.js 和 Go 可以按项目设置默认版本，也可以为单个服务指定。未指定时使用全局默认。Python 服务未指定时仍优先使用项目自带的 `.venv`。
 - 自动探测读取 conda 的环境记录、`.condarc` 中的 `envs_dirs` 和各安装的 `envs` 目录，列出全部环境并以环境名区分。
@@ -22,7 +23,13 @@
 - 所选 Python 环境中没有解释器时，服务不会启动，并提示重新选择。
 - 配置包保存所选工具链的类型、名称和版本。导入时 conda 环境按名称匹配，不会换成版本相同的其他环境。
 
-限制：conda 的 `activate.d` 脚本在服务环境变量之后运行，可能覆盖同名变量。
+### 升级与限制
+
+从 v0.4.0 升级前，请完全退出应用并备份数据目录。备份可能含敏感配置，请妥善保管。首次启动会自动更新数据库，已有的项目、服务和工具链设置保留不变。
+
+conda 的 `activate.d` 脚本在服务环境变量之后运行，可能覆盖同名变量。本机 MCP 目前仅支持 macOS。
+
+本版本面向 Windows x64、Apple Silicon Mac 和 Intel Mac。Mac 版的新界面只经过自动化测试，尚未在实机上人工检查。Windows 程序未签名。macOS 使用 ad hoc 签名，未经 Apple 公证，首次启动可能受 Gatekeeper 限制。
 
 ### English
 
@@ -34,6 +41,7 @@
 - `Ctrl+K` also finds launch sets. `Ctrl+Enter` starts or stops, `Shift+Enter` restarts. Arrow keys move through the service list.
 - Added a "System" theme. Settings apply at once, without a save button.
 - Removing a service and stopping everything ask for a second click. A partly running project can start the rest or stop as a whole.
+- The start and stop buttons of a project no longer move when the pointer reaches its title, which could turn a click on start into "Edit project".
 - The button that collapses the navigation moved to the far left of the top bar, with `Ctrl+B` as its shortcut. Collapsed projects, list width and log wrapping are remembered.
 - Python, Node.js and Go can be set per project and chosen for a single service; otherwise the global default applies. A Python service without a choice still prefers the project's own `.venv`.
 - Detection reads conda's list of environments, `envs_dirs` from `.condarc` and the `envs` directory of each installation, and labels every environment with its name.
@@ -46,7 +54,13 @@
 - A service does not start when the chosen Python environment has no interpreter, and the message asks for another choice.
 - Project bundles store the kind, name and version of the chosen toolchains. Conda environments are matched by name on import, never replaced by another one with the same Python version.
 
-Limitation: conda `activate.d` scripts run after the service's own variables are set and can override them.
+#### Upgrading and platform limitations
+
+Before upgrading from v0.4.0, quit StackDock completely and back up the data directory. Protect the backup as it may contain sensitive settings. The first launch updates the database; existing projects, services and toolchains are kept.
+
+Conda `activate.d` scripts run after the service's own variables are set and can override them. Local MCP is available on macOS only.
+
+This release targets Windows x64, Apple Silicon Macs and Intel Macs. On macOS the new interface has only been through automated tests and has not been checked by hand. Windows builds are unsigned. The macOS build uses ad hoc signing without Apple notarization. Gatekeeper may block the first launch.
 
 ## 0.4.0 · 2026-12-22
 
