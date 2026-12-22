@@ -179,28 +179,7 @@ export function ServiceTree(props: DockState) {
                   </button>
 
                   <div className="flex shrink-0 items-center gap-0.5">
-                    {canStart && (
-                      <button
-                        type="button"
-                        onClick={() => handleStartProject(project)}
-                        title={startLabel}
-                        aria-label={startLabel}
-                        className="flex h-6 w-6 items-center justify-center rounded-sm text-[var(--ds-ok-text)] opacity-75 transition-[opacity,background-color] group-hover:opacity-100 [@media(hover:hover)]:hover:bg-[var(--ds-ok-soft)] cursor-pointer"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                      </button>
-                    )}
-                    {runningCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleStopProject(project)}
-                        title={t('tree.stopGroup')}
-                        aria-label={t('tree.stopGroup')}
-                        className="flex h-6 w-6 items-center justify-center rounded-sm text-[var(--ds-fg-2)] opacity-75 transition-[opacity,background-color,color] group-hover:opacity-100 [@media(hover:hover)]:hover:bg-[var(--ds-danger-soft)] [@media(hover:hover)]:hover:text-[var(--ds-danger-text)] cursor-pointer"
-                      >
-                        <Square className="h-2.5 w-2.5 fill-current" />
-                      </button>
-                    )}
+                    {/* Appears to the left, so start and stop stay where the pointer aims. */}
                     <div className="hidden items-center gap-0.5 group-hover:flex group-focus-within:flex">
                       <button
                         type="button"
@@ -230,6 +209,28 @@ export function ServiceTree(props: DockState) {
                         <Settings2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
+                    {canStart && (
+                      <button
+                        type="button"
+                        onClick={() => handleStartProject(project)}
+                        title={startLabel}
+                        aria-label={startLabel}
+                        className="flex h-6 w-6 items-center justify-center rounded-sm text-[var(--ds-ok-text)] opacity-75 transition-[opacity,background-color] group-hover:opacity-100 [@media(hover:hover)]:hover:bg-[var(--ds-ok-soft)] cursor-pointer"
+                      >
+                        <Play className="h-3 w-3 fill-current" />
+                      </button>
+                    )}
+                    {runningCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleStopProject(project)}
+                        title={t('tree.stopGroup')}
+                        aria-label={t('tree.stopGroup')}
+                        className="flex h-6 w-6 items-center justify-center rounded-sm text-[var(--ds-fg-2)] opacity-75 transition-[opacity,background-color,color] group-hover:opacity-100 [@media(hover:hover)]:hover:bg-[var(--ds-danger-soft)] [@media(hover:hover)]:hover:text-[var(--ds-danger-text)] cursor-pointer"
+                      >
+                        <Square className="h-2.5 w-2.5 fill-current" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
