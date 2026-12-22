@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -68,11 +71,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            runner: macos-latest
-          - arch: x64
-            runner: macos-26-intel
+        # arm64 runners are often unavailable, so pushes to main only use x64. Pull requests, manual
+        # runs and the release workflow cover both.
+        include: >-
+          ${{ fromJSON(github.event_name == 'push'
+          && '[{"arch":"x64","runner":"macos-26-intel"}]'
+          || '[{"arch":"arm64","runner":"macos-latest"},{"arch":"x64","runner":"macos-26-intel"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
