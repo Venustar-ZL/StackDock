@@ -196,9 +196,27 @@ mod tests {
     use windows_sys::Win32::Security::Authorization::ConvertSecurityDescriptorToStringSecurityDescriptorW;
     use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
 
+    /// Frees `descriptor`, which must be valid.
+    unsafe fn access_text(descriptor: *mut c_void) -> String {
+        let mut raw = null_mut();
+        check(ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            descriptor,
+            SDDL_REVISION_1,
+            DACL_SECURITY_INFORMATION,
+            &mut raw,
+            null_mut(),
+        ))
+        .unwrap();
+        let len = (0..).take_while(|&i| *raw.add(i) != 0).count();
+        let text = String::from_utf16_lossy(std::slice::from_raw_parts(raw, len));
+        LocalFree(raw.cast());
+        LocalFree(descriptor);
+        text
+    }
+
     fn access(pipe: &impl AsRawHandle) -> String {
         unsafe {
-            let (mut descriptor, mut raw) = (null_mut(), null_mut());
+            let mut descriptor = null_mut();
             let code = GetSecurityInfo(
                 pipe.as_raw_handle(),
                 SE_KERNEL_OBJECT,
@@ -210,19 +228,24 @@ mod tests {
                 &mut descriptor,
             );
             assert_eq!(code, 0);
-            check(ConvertSecurityDescriptorToStringSecurityDescriptorW(
-                descriptor,
+            access_text(descriptor)
+        }
+    }
+
+    /// Full access for `user` and nobody else, written the way Windows does: it abbreviates
+    /// well-known accounts such as the built-in Administrator.
+    fn access_for_only(user: &str) -> String {
+        let sddl: Vec<u16> = format!("D:P(A;;FA;;;{user})\0").encode_utf16().collect();
+        unsafe {
+            let mut descriptor = null_mut();
+            check(ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
                 SDDL_REVISION_1,
-                DACL_SECURITY_INFORMATION,
-                &mut raw,
+                &mut descriptor,
                 null_mut(),
             ))
             .unwrap();
-            let len = (0..).take_while(|&i| *raw.add(i) != 0).count();
-            let text = String::from_utf16_lossy(std::slice::from_raw_parts(raw, len));
-            LocalFree(raw.cast());
-            LocalFree(descriptor);
-            text
+            access_text(descriptor)
         }
     }
 
@@ -236,12 +259,12 @@ mod tests {
         // The first instance and the one that replaced it.
         for pipe in [&server.unwrap(), &listener.next] {
             assert_eq!(owner(pipe).unwrap(), user);
-            let access = access(pipe);
-            assert!(access.starts_with("D:P(A;"), "{access}");
-            assert_eq!(access.matches('(').count(), 1, "{access}");
-            assert!(access.ends_with(&format!(";;;{user})")), "{access}");
+            assert_eq!(access(pipe), access_for_only(&user));
         }
         client.unwrap();
+        // The comparison notices other accounts.
+        let open = ServerOptions::new().create(r"\\.\pipe\stackdock-mcp-test-default");
+        assert_ne!(access(&open.unwrap()), access_for_only(&user));
     }
 
     #[tokio::test]
