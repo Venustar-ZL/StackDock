@@ -107,7 +107,7 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 - **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
 - **Local MCP (optional; macOS only in v0.5.0, Windows from the next version)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
-- **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications & on-demand GitHub stable update checks, `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
+- **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications, daily stable update checks (can be turned off), `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
 
 ---
 
@@ -242,12 +242,13 @@ StackDock/
 │       ├── db/                     # SQLite WAL persistence & migrations, one file per table
 │       ├── secrets.rs              # OS keyring + AES-256-GCM encrypted fallback
 │       ├── notifications.rs        # Optional background native OS notifications
-│       ├── updates.rs              # On-demand GitHub Releases stable update check
+│       ├── updates.rs              # Checks for, downloads and installs stable updates
 │       └── tray.rs                 # System tray menu, live tooltip & window recreation
 ├── frontend/                       # React 19 + TypeScript + Vite 6 + Tailwind v4
 └── scripts/
     ├── build-release.ps1           # Windows release packaging script
     ├── build-icons.mjs             # Rebuilds every app icon
+    ├── update-manifest.mjs         # Verifies update signatures and writes latest.json
     ├── build-release-macos.sh      # macOS DMG release packaging script
     └── measure-memory-windows.ps1  # Memory sampling for the Windows release and its WebView2 processes
 ```

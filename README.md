@@ -107,7 +107,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 - **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。
 - **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。
 - **本机 MCP（可选，v0.5.0 仅支持 macOS，Windows 从下一版开始支持）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcp可选)。
-- **桌面级细节**：单实例防重复打开并自动唤起主窗口、支持开机自启与静默启动至托盘、可选后台原生系统通知与手动检查正式版更新、`Ctrl+K`（macOS 用 `⌘K`）查找并启停服务与启动集合、深色 / 浅色 / 跟随系统主题、未保存配置防丢保护、内置离线 Geist / Geist Mono 字体与自定义字体字号，并原生支持 **简体中文 / English / 跟随系统** 即时切换（覆盖界面、托盘菜单与后端诊断提示）。
+- **桌面级细节**：单实例防重复打开并自动唤起主窗口、支持开机自启与静默启动至托盘、可选后台原生系统通知、每天自动检查正式版更新（可关闭）、`Ctrl+K`（macOS 用 `⌘K`）查找并启停服务与启动集合、深色 / 浅色 / 跟随系统主题、未保存配置防丢保护、内置离线 Geist / Geist Mono 字体与自定义字体字号，并原生支持 **简体中文 / English / 跟随系统** 即时切换（覆盖界面、托盘菜单与后端诊断提示）。
 
 ---
 
@@ -242,12 +242,13 @@ StackDock/
 │       ├── db/                     # SQLite WAL 数据层与迁移，按数据表分文件
 │       ├── secrets.rs              # 系统凭据库 + AES-256-GCM 降级
 │       ├── notifications.rs        # 可选后台原生系统通知
-│       ├── updates.rs              # 手动查询 GitHub Releases 正式版更新
+│       ├── updates.rs              # 检查、下载并安装正式版更新
 │       └── tray.rs                 # 系统托盘菜单、动态状态与窗口重建
 ├── frontend/                       # React 19 + TypeScript + Vite 6 + Tailwind v4
 └── scripts/
     ├── build-release.ps1           # Windows 一键发布打包脚本
     ├── build-icons.mjs             # 重新生成全部应用图标
+    ├── update-manifest.mjs         # 核对更新包签名并生成 latest.json
     ├── build-release-macos.sh      # macOS DMG 一键发布打包脚本
     └── measure-memory-windows.ps1  # Windows 发布版与 WebView2 进程内存测量
 ```

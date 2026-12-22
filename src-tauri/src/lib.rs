@@ -71,6 +71,10 @@ impl SavedWindowBounds {
     }
 }
 
+pub(crate) fn set_quitting(quitting: bool) {
+    QUITTING.store(quitting, Ordering::Release);
+}
+
 pub(crate) fn is_quitting() -> bool {
     QUITTING.load(Ordering::Acquire)
 }
@@ -185,6 +189,7 @@ pub fn run() {
             Some(vec![AUTOSTART_ARG]),
         ))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
@@ -193,6 +198,7 @@ pub fn run() {
                 AppState::open_default(data_dir).expect("failed to initialize StackDock state");
             i18n::set_locale_setting(&st.db.get_setting("locale", "auto"));
             app.manage(st.clone());
+            app.manage(updates::Updates::default());
 
             let handle = app.handle().clone();
 
@@ -227,13 +233,17 @@ pub fn run() {
             tray::setup_tray(&handle, st.clone())?;
 
             let start_minimized = st.db.get_setting("start_minimized", "true") != "false";
-            if should_start_silently(std::env::args().skip(1), start_minimized) {
+            // An update passes on the arguments of the old process, which may have been silent.
+            let updated = updates::finish_restart(&st);
+            if !updated && should_start_silently(std::env::args().skip(1), start_minimized) {
                 // Silent boot: skip creating the WebView2 window so StackDock starts directly in
                 // the system tray at ~5 MiB until clicked or woken by a second launch.
                 st.processes.pause_logs(true);
             } else {
                 tray::create_main_window(&handle, false)?;
             }
+
+            tauri::async_runtime::spawn(updates::watch(handle.clone(), st.clone()));
 
             // Phase 2: Lightweight RSS memory monitor — polls every 3s ONLY when main window is visible
             // and at least one managed service is actively running.
@@ -366,6 +376,9 @@ pub fn run() {
             commands::list_git_branches,
             commands::get_launch_progress,
             updates::check_update,
+            updates::get_update_status,
+            updates::install_update,
+            updates::cancel_update,
             commands::get_service_logs,
             commands::clear_service_logs,
             commands::watch_logs,

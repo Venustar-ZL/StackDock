@@ -32,6 +32,7 @@ import type {
   ToolchainKind,
   ToolchainUpsertIn,
   Update,
+  UpdateStatus,
   Workflow,
 } from './api/types';
 
@@ -51,6 +52,7 @@ export {
   subscribeServiceMetrics,
   subscribeServiceStatus,
   subscribeStateChanged,
+  subscribeUpdateStatus,
 } from './api/events';
 
 // =============================================================================
@@ -73,6 +75,9 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 
 export const api = {
   checkUpdate: () => call<Update>('check_update'),
+  getUpdateStatus: () => call<UpdateStatus>('get_update_status'),
+  installUpdate: () => call<void>('install_update'),
+  cancelUpdate: () => call<void>('cancel_update'),
   getLaunchPlan: (project: string, name: string | null, check: boolean) =>
     call<LaunchPlan>('get_launch_plan', { project, name, check }),
   getLaunchProgress: () => call<LaunchProgress[]>('get_launch_progress'),

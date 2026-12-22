@@ -24,7 +24,13 @@ try {
         pnpm --dir frontend install --frozen-lockfile
         if ($LASTEXITCODE -ne 0) { throw "Frontend install failed" }
     }
-    & $tauriCmd build --bundles nsis -- --locked
+    # Signed updates need the key pair: the public half in tauri.conf.json, the private one in the environment.
+    $signUpdates = [bool]$config.plugins.updater.pubkey -and [bool]$env:TAURI_SIGNING_PRIVATE_KEY
+    if ($config.plugins.updater.pubkey -and -not $signUpdates -and $env:GITHUB_REF -like 'refs/tags/*') {
+        throw "TAURI_SIGNING_PRIVATE_KEY is required to release in-app updates"
+    }
+    $configArgs = if ($signUpdates) { @("--config", "src-tauri/tauri.updater.conf.json") } else { @() }
+    & $tauriCmd build --bundles nsis @configArgs -- --locked
     if ($LASTEXITCODE -ne 0) { throw "Tauri build failed ($LASTEXITCODE)" }
 
     $setupName = "$($config.productName)_$($version)_x64-setup.exe"
@@ -37,6 +43,10 @@ try {
         $file = Copy-Item -LiteralPath $src -Destination $dest -PassThru -Force
         $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $($file.Name)"
+    }
+    if ($signUpdates) {
+        $updates = (New-Item -ItemType Directory -Path (Join-Path $dest "updates") -Force).FullName
+        Copy-Item -LiteralPath "src-tauri\target\release\bundle\nsis\$setupName.sig" -Destination $updates -Force
     }
     $sumPath = Join-Path $dest "SHA256SUMS.txt"
     [IO.File]::WriteAllText($sumPath, (($hashes -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))

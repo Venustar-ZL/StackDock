@@ -66,6 +66,7 @@ fn read_settings_snapshot(state: &AppState, os_auto_start: Option<bool>) -> Sett
         log_timestamps: state.db.get_setting("log_timestamps", "true") != "false",
         health: state.processes.health_config(),
         notifications: state.db.get_setting("notifications", "false") == "true",
+        auto_update_check: state.db.get_setting("auto_update_check", "true") != "false",
         theme: state.db.get_setting("theme", "dark"),
         locale,
         close_to_tray: state.db.get_setting("close_to_tray", "true") != "false",
@@ -242,6 +243,11 @@ pub async fn update_settings(
         state
             .db
             .set_setting("notifications", if enabled { "true" } else { "false" })?;
+    }
+    if let Some(enabled) = input.auto_update_check {
+        state
+            .db
+            .set_setting("auto_update_check", if enabled { "true" } else { "false" })?;
     }
     if let Some(config) = input.health {
         state

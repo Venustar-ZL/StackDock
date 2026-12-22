@@ -39,7 +39,8 @@ Windows 通过 [Job Object](../src-tauri/src/process/windows.rs) 管理子进程
 - [Git 分支](../src-tauri/src/git.rs)直接读取 `.git/HEAD`，支持 worktree 和子模块，不启动 `git` 进程。创建进程时把分支写入运行快照。窗口可见时，服务页每 5 秒通过 `list_git_branches` 读取各工作目录的当前分支，两者不同时在界面标出。
 - [失败诊断](../frontend/src/utils/diagnostics.ts)在本机匹配本轮最近 200 行相关输出，每行最多读取前 2048 个字符。定位操作使用日志序号。用户可以另外调用配置诊断核对工具链、工作目录、凭据和监听进程。
 - [原生通知](../src-tauri/src/notifications.rs)默认关闭。开启后，主窗口未聚焦时会通知最终崩溃、批量启动中止和进入异常状态。通知仅包含事件类型和可选的服务名称。
-- [检查更新](../src-tauri/src/updates.rs)由用户手动触发，Rust 通过 HTTPS 读取本仓库 GitHub Releases 的最新正式版。只展示纯文本和固定仓库的发布链接，不下载可执行文件。
+- [检查更新](../src-tauri/src/updates.rs)默认每天一次，可以关闭，也可以手动触发。Rust 通过 HTTPS 读取本仓库 GitHub Releases 的最新正式版，界面只展示纯文本和固定仓库的发布链接。
+- 更新需要用户确认。确认后由 Tauri 更新插件读取该版本的 `latest.json` 并下载安装包，用 `tauri.conf.json` 中的公钥核对签名和版本号，通过后停止全部服务、安装并重新打开。公钥为空、Windows 便携版，以及直接从磁盘镜像运行的 macOS 应用只提供发布页链接。
 
 ## 本机 MCP（可选）
 

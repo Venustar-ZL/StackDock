@@ -310,6 +310,16 @@ export interface Update {
   available: boolean;
   notes: string;
   url: string;
+  /** Whether this copy can update itself instead of being downloaded again. */
+  installable: boolean;
+}
+
+export interface UpdateStatus {
+  update: Update | null;
+  phase: 'idle' | 'downloading' | 'installing';
+  downloaded: number;
+  total: number | null;
+  error: string | null;
 }
 
 export interface ServiceRuntimeSnapshot {
@@ -504,6 +514,7 @@ export interface ConsoleSettings {
 export interface Settings extends ConsoleSettings {
   health: HealthConfig;
   notifications: boolean;
+  auto_update_check: boolean;
   theme: 'dark' | 'light' | 'auto' | string;
   locale: LocaleSetting | string;
   close_to_tray: boolean;
@@ -526,6 +537,7 @@ export interface Settings extends ConsoleSettings {
 export interface SettingsUpdateIn extends Partial<ConsoleSettings> {
   health?: HealthConfig;
   notifications?: boolean;
+  auto_update_check?: boolean;
   theme?: 'dark' | 'light' | 'auto';
   locale?: LocaleSetting;
   close_to_tray?: boolean;

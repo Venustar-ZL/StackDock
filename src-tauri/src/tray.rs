@@ -259,6 +259,14 @@ fn menu(app: &AppHandle, state: &AppState) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
+    if let Some(version) = crate::updates::available_version(app) {
+        let text = crate::tf!("更新到 v{version}…", "Update to v{version}…");
+        menu.insert(
+            &MenuItem::with_id(app, "update", text, true, None::<&str>)?,
+            2,
+        )?;
+    }
+
     let projects = state.db.list_projects().unwrap_or_default();
     let mut services = Vec::new();
     let mut sets = Vec::new();
@@ -456,7 +464,8 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
         .on_menu_event({
             let st = state.clone();
             move |app_handle, event| match event.id.as_ref() {
-                "show" => reveal_main_window(app_handle),
+                // The window shows the update in its top bar.
+                "show" | "update" => reveal_main_window(app_handle),
                 id if id.starts_with("set:") => {
                     let Some((project, name)) = id[4..].split_once(':') else {
                         return;

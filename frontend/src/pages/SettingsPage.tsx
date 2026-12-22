@@ -336,6 +336,7 @@ export function SettingsPage({
   themeSetting,
   localeSetting,
   onChange,
+  onOpenUpdate,
   onToast,
 }: {
   settings: Settings | null;
@@ -343,6 +344,7 @@ export function SettingsPage({
   localeSetting: LocaleSetting;
   /** Applies and saves at once; there is no separate save step. */
   onChange: (patch: SettingsUpdateIn) => void;
+  onOpenUpdate: () => void;
   onToast: (msg: string, tone?: 'ok' | 'error') => void;
 }) {
   const { t } = useI18n();
@@ -572,7 +574,9 @@ export function SettingsPage({
           />
         )}
 
-        {isTauriRuntime() && <UpdateCheck current={settings.app_version} />}
+        {isTauriRuntime() && (
+          <UpdateCheck settings={settings} onChange={onChange} onOpenUpdate={onOpenUpdate} />
+        )}
 
         {/* Group 3: Storage */}
         <section className="space-y-2.5">

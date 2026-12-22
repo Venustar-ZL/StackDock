@@ -24,7 +24,7 @@
 - 分享 `.stackdock.json` 前请检查命令、路径和环境变量中的敏感内容。自动脱敏可能漏掉自定义名称或命令中的密钥。导入后先检查命令及凭据引用，再启动服务。
 - 持续健康检查和系统通知默认关闭。开启前请确认本机 HTTP 探针允许重复 GET 请求，且服务名称适合显示在通知中心或锁屏上。失败诊断在本机执行。
 - 本机 MCP（macOS 和 Windows）默认关闭。开启后，当前用户下的任何本机进程都能查看项目、服务状态和未脱敏的日志，不按客户端单独授权。启停服务需要另外授权。请只连接可信的客户端，不用时关闭。
-- 点击“检查更新”会向 `api.github.com` 查询 StackDock 正式版，不附带项目、配置或日志。下载前请核对发布页和校验值。
+- StackDock 每天向 `api.github.com` 查询一次正式版，不附带项目、配置或日志，可以在「系统设置 → 软件更新」关闭。更新由你确认后才从 GitHub 下载，签名和版本号与内置公钥核对一致后才会安装。没有内置公钥的版本和 Windows 便携版只提供发布页链接，请自行核对校验值。
 - 服务输出可能含有令牌、路径和请求内容。分享导出日志或截图前请脱敏。发现凭据泄露时请先吊销或轮换。
 
 ## Reporting and safe use
@@ -36,5 +36,7 @@ Run only trusted repositories, wrappers, toolchains and commands. They inherit y
 Review commands, paths and environment values before sharing a `.stackdock.json` bundle. Automatic redaction can miss custom names or secrets embedded in commands. Review imported commands and secret references before starting services.
 
 Local MCP (macOS and Windows) is off by default. Once enabled, any process of the current user can view projects, service status and unredacted logs; there is no per-client permission. Starting and stopping services needs a separate permission. Connect only clients you trust and turn it off when not in use.
+
+StackDock asks `api.github.com` for a stable release once a day without sending projects, settings or logs. Turn this off under Settings → Software update. It downloads an update from GitHub only after you confirm, and installs it only if its signature and version match the built-in public key. Builds without a built-in key and the Windows portable build only link to the release page.
 
 Download files and `SHA256SUMS.txt` from the [same official release](https://github.com/Venustar-ZL/StackDock/releases). SHA-256 checksums verify file consistency but cannot establish publisher identity on their own. Windows builds are unsigned. The [macOS v0.5.0 builds](docs/MACOS_en.md) for Apple Silicon and Intel use ad hoc signatures. They have no Developer ID signature or Apple notarization. Gatekeeper can block them even when signature integrity checks pass. Stop if the source is uncertain, the hash differs, or the OS reports damage or malware. Keep system security checks enabled.

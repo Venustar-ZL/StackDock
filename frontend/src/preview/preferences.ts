@@ -98,6 +98,7 @@ export const preferences: PreviewHandlers = {
       ...consoleSettings,
       health: previewState.health,
       notifications: previewState.notifications,
+      auto_update_check: true,
       theme: previewState.theme,
       locale: previewState.locale,
       close_to_tray: previewState.close_to_tray,

@@ -4,7 +4,7 @@ import { useServiceLogs } from './hooks/useServiceLogs';
 import { useRailCompact } from './components/NavigationRail';
 import { leaveConfig } from './pages/dock/ConfigGuard';
 import React from 'react';
-import { Search, Layers, FolderPlus } from 'lucide-react';
+import { ArrowDownToLine, Search, Layers, FolderPlus } from 'lucide-react';
 import {
   api,
   isTauriRuntime,
@@ -37,6 +37,7 @@ import { normalizeThemeSetting, useConsoleTheme, useTheme } from './app/useTheme
 import { useGlobalShortcuts } from './app/useGlobalShortcuts';
 import { useFailureToasts } from './app/useFailureToasts';
 import { useLaunchProgress } from './app/useLaunchProgress';
+import { useUpdateStatus } from './app/useUpdateStatus';
 import { useRuntimeEvents } from './app/useRuntimeEvents';
 
 const ImportDirectoryDrawer = React.lazy(() =>
@@ -70,6 +71,9 @@ const WorkflowDrawer = React.lazy(() =>
 );
 const ServiceSearch = React.lazy(() =>
   import('./components/ServiceSearch').then((m) => ({ default: m.ServiceSearch })),
+);
+const UpdateDialog = React.lazy(() =>
+  import('./components/UpdateDialog').then((m) => ({ default: m.UpdateDialog })),
 );
 const Aggregate = React.lazy(() =>
   import('./components/Aggregate').then((m) => ({ default: m.Aggregate })),
@@ -126,6 +130,9 @@ export function App() {
 
   const { toasts, showToast, closeToast, closeTopic } = useToasts();
   const launches = useLaunchProgress();
+  const updateStatus = useUpdateStatus();
+  const [updateOpen, setUpdateOpen] = React.useState(false);
+  const closeUpdate = React.useCallback(() => setUpdateOpen(false), []);
   /** The service whose failure should be shown in the log once its lines are loaded. */
   const [failureTarget, setFailureTarget] = React.useState<string | null>(null);
 
@@ -360,6 +367,17 @@ export function App() {
   }
   const topBarActions = (
     <>
+      {updateStatus.update && (
+        <Button
+          size="xs"
+          variant="accent"
+          title={t('update.pillTitle', { version: updateStatus.update.version })}
+          onClick={() => setUpdateOpen(true)}
+        >
+          <ArrowDownToLine className="h-3.5 w-3.5" />
+          {t('update.pill', { version: updateStatus.update.version })}
+        </Button>
+      )}
       <button
         type="button"
         title={t('topbar.searchTitle', { shortcut: formatShortcut('K') })}
@@ -502,6 +520,7 @@ export function App() {
                     themeSetting={themeSetting}
                     localeSetting={localeSetting}
                     onChange={handleChangeSettings}
+                    onOpenUpdate={() => setUpdateOpen(true)}
                     onToast={showToast}
                   />
                 )}
@@ -515,6 +534,9 @@ export function App() {
       <MobileNav tab={tab} onSelectTab={setTab} />
 
       <React.Suspense fallback={null}>
+        {updateStatus.update && (updateOpen || updateStatus.phase !== 'idle') && (
+          <UpdateDialog status={updateStatus} runningCount={runningCount} onClose={closeUpdate} />
+        )}
         {panel === 'workflow' && (
           <WorkflowDrawer
             projects={projects}

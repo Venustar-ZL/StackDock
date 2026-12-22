@@ -10,6 +10,8 @@
 - 托盘和菜单栏菜单列出每个服务及其状态，可以直接启动、停止、重启或在浏览器中打开。超过 12 个服务时按项目分组。
 - 菜单顶部显示正在运行和异常的服务数量，内容自动更新，因此去掉「刷新状态」。没有服务运行时，「停止全部服务」不可点。
 - macOS 安装镜像不再带 ad hoc 签名，打开 DMG 时通常不会再被拦截。应用未经 Apple 公证，首次启动仍可能需要放行。
+- 每天自动检查一次正式版更新，有新版本时在顶栏和托盘菜单提示，可以在设置中关闭。
+- 安装版可以在应用内下载并安装更新，完成后自动重新打开。安装前会停止正在运行的服务，需要你确认。便携版仍从发布页下载。
 
 ### English
 
@@ -21,6 +23,8 @@
 - The tray and menu bar menu lists every service with its status, and can start, stop, restart or open it in the browser. More than 12 services are grouped by project.
 - The menu starts with the number of running and crashed services. It updates by itself, so Refresh Status is gone. Stop All Services is unavailable when nothing is running.
 - The macOS disk image no longer has an ad hoc signature, so opening the DMG should normally not be blocked. The app is not notarized by Apple and may still need to be allowed on first launch.
+- StackDock checks for a stable release once a day and shows a new version in the top bar and the tray menu. You can turn this off in Settings.
+- Installed copies can download and install an update in the app and reopen afterwards. Running services are stopped first, after you confirm. The portable build is still downloaded from the release page.
 
 ## 0.5.0 · 2026-12-22
 

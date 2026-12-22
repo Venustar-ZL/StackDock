@@ -14,6 +14,7 @@ frontend/dist/
 frontend/public/THIRD_PARTY_NOTICES.txt
 /.release/
 /.release-macos/
+/updates/
 /SHA256SUMS.txt
 /THIRD_PARTY_NOTICES.txt
 frontend/.vite/

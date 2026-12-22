@@ -86,13 +86,28 @@ if [[ ! -x "$TAURI_BIN" ]]; then
   pnpm --dir frontend install --frozen-lockfile
 fi
 
+# Signed updates need the key pair: the public half in tauri.conf.json, the private one in the
+# environment.
+UPDATE_KEY="$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")"
+SIGN_UPDATES=false
+if [[ -n "$UPDATE_KEY" && -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
+  SIGN_UPDATES=true
+elif [[ -n "$UPDATE_KEY" && "${GITHUB_REF:-}" == refs/tags/* ]]; then
+  echo "TAURI_SIGNING_PRIVATE_KEY is required to release in-app updates" >&2
+  exit 1
+fi
+
 # Build the macOS .app bundle via Tauri, then package the DMG directly so CI and
 # local builds never block on Finder AppleScript Automation prompts.
 (
   # Only submit the final DMG to Apple, using the explicitly requested profile.
   unset APPLE_ID APPLE_API_KEY
   export APPLE_SIGNING_IDENTITY="$SIGNING_IDENTITY"
-  "$TAURI_BIN" build --target "$TARGET" --bundles app -- --locked
+  if [[ "$SIGN_UPDATES" == true ]]; then
+    "$TAURI_BIN" build --target "$TARGET" --bundles app --config src-tauri/tauri.updater.conf.json -- --locked
+  else
+    "$TAURI_BIN" build --target "$TARGET" --bundles app -- --locked
+  fi
 )
 
 APP_SRC="src-tauri/target/${TARGET}/release/bundle/macos/${PRODUCT_NAME}.app"
@@ -153,6 +168,12 @@ fi
 
 mv -f "$DMG_PATH" "${DEST}/${DMG_NAME}"
 cp -f "frontend/dist/THIRD_PARTY_NOTICES.txt" "${DEST}/${NOTICES_NAME}"
+if [[ "$SIGN_UPDATES" == true ]]; then
+  UPDATE_NAME="${PRODUCT_NAME}_${VERSION}_${DMG_ARCH}.app.tar.gz"
+  mkdir -p "${DEST}/updates"
+  cp -f "${APP_SRC}.tar.gz" "${DEST}/updates/${UPDATE_NAME}"
+  cp -f "${APP_SRC}.tar.gz.sig" "${DEST}/updates/${UPDATE_NAME}.sig"
+fi
 
 (
   cd "$DEST"

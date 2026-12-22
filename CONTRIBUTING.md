@@ -41,7 +41,17 @@ macOS 上的 `cargo test` 包含[本机集成测试](src-tauri/tests/macos_live_
 - **Windows**：在仓库根目录运行 `.\scripts\build-release.ps1 -OutputDirectory .release`，再运行 `.\scripts\test-release.ps1 -OutputDirectory .release` 核对三个文件的 SHA256 和许可内容。
 - **macOS** 在仓库根目录运行 `./scripts/build-release-macos.sh -o .release-macos`，再运行 `./scripts/test-release-macos.sh -o .release-macos --test-app` 核对 DMG、校验和、许可内容、应用签名及隔离数据目录的冷启动。默认使用 ad hoc 签名，只验证本地完整性，不能证明开发者身份或通过 Apple 公证。
 - 在未安装或运行 StackDock 的一次性 Windows 环境中，可给验证命令追加 `-TestInstaller`。它会启动便携版、静默安装、比对程序文件、启动安装版并卸载。启动检查使用隔离的数据目录，验证 SQLite 文件与 WebView2 进程。
-- 手动触发 GitHub Actions 的 **Release** 工作流可以演练上述步骤并下载产物。只有推送与三个版本字段一致的 `v<版本>` 标签且所有检查成功后才会公开发布。发布前请确认变更记录中的日期、私密漏洞报告入口和版本号。
+- 手动触发 GitHub Actions 的 **Release** 工作流可以演练上述步骤并下载产物。只有推送与三个版本字段一致的 `v<版本>` 标签且所有检查成功后才会公开发布。发布前请确认变更记录中的日期、私密漏洞报告入口和版本号。发布说明取自 `CHANGELOG.md` 中同版本的一节，缺少该节时不会发布。
+
+### 应用内更新的签名密钥
+
+`src-tauri/tauri.conf.json` 中的 `plugins.updater.pubkey` 为空时，应用只提示新版本并链接到发布页。启用应用内更新：
+
+1. 运行 `pnpm --dir frontend tauri signer generate -w <仓库外的路径>/stackdock.key`，设置密码。
+2. 把私钥文件内容和密码分别存为 GitHub Actions 机密 `TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。
+3. 把 `stackdock.key.pub` 的内容填入 `pubkey` 并提交。
+
+请离线备份私钥和密码。私钥丢失后，已安装的版本无法再接受更新，用户只能重新下载安装。私钥不能写入仓库。填入公钥后，缺少私钥的标签构建会失败。发布任务会核对全部更新包的签名和版本号，再生成 `latest.json`。
 
 ### macOS 正式签名与公证
 

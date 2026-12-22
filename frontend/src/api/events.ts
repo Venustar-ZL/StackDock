@@ -1,6 +1,11 @@
 import { listen } from '@tauri-apps/api/event';
 import { isTauriRuntime, previewBus } from './runtime';
-import type { LogBatchEvent, ServiceMetricPoint, ServiceRuntimeSnapshot } from './types';
+import type {
+  LogBatchEvent,
+  ServiceMetricPoint,
+  ServiceRuntimeSnapshot,
+  UpdateStatus,
+} from './types';
 
 export async function subscribeStateChanged(onChange: (kind: string) => void): Promise<() => void> {
   if (!isTauriRuntime()) {
@@ -58,4 +63,11 @@ export async function subscribeServiceMetrics(
     return () => previewBus.removeEventListener('service-metrics', handler);
   }
   return listen<ServiceMetricPoint[]>('service-metrics', (e) => onMetrics(e.payload));
+}
+
+export async function subscribeUpdateStatus(
+  onStatus: (status: UpdateStatus) => void,
+): Promise<() => void> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<UpdateStatus>('update-status', (e) => onStatus(e.payload));
 }
