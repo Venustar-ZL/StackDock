@@ -119,7 +119,7 @@ async fn ordered_start_does_not_count_build_time_towards_port_timeout() {
         .unwrap();
         (
             "powershell -NoProfile -ExecutionPolicy Bypass -File server.ps1",
-            "ping -n 4 127.0.0.1",
+            "ping -n 10 127.0.0.1",
         )
     };
     #[cfg(not(windows))]
@@ -134,7 +134,7 @@ async fn ordered_start_does_not_count_build_time_towards_port_timeout() {
             ),
         )
         .unwrap();
-        ("node server.mjs", "sleep 3")
+        ("node server.mjs", "sleep 9")
     };
     let svc = test_service(&db, tmp.path(), "custom", run_cmd, "");
     let svc = db
@@ -158,7 +158,8 @@ async fn ordered_start_does_not_count_build_time_towards_port_timeout() {
             &svc.project_id,
             batch_gen,
             &[(svc.id.clone(), svc.name.clone(), svc.expected_port, false)],
-            Duration::from_millis(2500),
+            // Shorter than the build, yet long enough for a slow machine to launch the server.
+            Duration::from_secs(8),
         )
         .await;
     assert_eq!(outcome, TierWaitOutcome::Ready);
