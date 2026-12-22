@@ -113,16 +113,14 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 
 ## Download & Install
 
-> The source tree contains the v0.5.0 release candidate. Downloads below still point to the v0.4.0 stable release, which does not include the new interface, conda environments, per-project Python, Node.js and Go, or local MCP on macOS. See the [changelog](CHANGELOG.md).
-
-Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.4.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/SHA256SUMS.txt).
+Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.5.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/SHA256SUMS.txt).
 
 | Platform | File | Installation |
 | --- | --- | --- |
-| macOS 11+ · Apple Silicon | [StackDock_0.4.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/StackDock_0.4.0_aarch64.dmg) | [Verify the download](docs/MACOS_en.md), open the image and drag StackDock into Applications |
-| macOS 11+ · Intel | [StackDock_0.4.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/StackDock_0.4.0_x64.dmg) | Same as above |
-| Windows 10/11 x64 · Portable | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/stackdock.exe) | Double-click to launch |
-| Windows 10/11 x64 · Installer | [StackDock_0.4.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.4.0/StackDock_0.4.0_x64-setup.exe) | Follow the English or Simplified Chinese installation wizard |
+| macOS 11+ · Apple Silicon | [StackDock_0.5.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_aarch64.dmg) | [Verify the download](docs/MACOS_en.md), open the image and drag StackDock into Applications |
+| macOS 11+ · Intel | [StackDock_0.5.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64.dmg) | Same as above |
+| Windows 10/11 x64 · Portable | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/stackdock.exe) | Double-click to launch |
+| Windows 10/11 x64 · Installer | [StackDock_0.5.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64-setup.exe) | Follow the English or Simplified Chinese installation wizard |
 
 For **macOS**, check the chip in About This Mac: choose `aarch64` for Apple M-series chips or `x64` for Intel. Both images use ad hoc signing and have no Apple notarization. Gatekeeper may block the [first launch](docs/MACOS_en.md).
 
@@ -130,7 +128,7 @@ For **macOS**, check the chip in About This Mac: choose `aarch64` for Apple M-se
 
 ```powershell
 Get-FileHash .\stackdock.exe -Algorithm SHA256
-Get-FileHash .\StackDock_0.4.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\StackDock_0.5.0_x64-setup.exe -Algorithm SHA256
 ```
 
 ## First run
@@ -146,8 +144,8 @@ Get-FileHash .\StackDock_0.4.0_x64-setup.exe -Algorithm SHA256
 
 ## Platform Support & Scope
 
-- v0.4.0 ships Windows x64 builds for Windows 10/11 and macOS builds for Apple Silicon and Intel. The macOS deployment target is 11.0. See the [test environment](docs/PERFORMANCE.md).
-- The Intel build has only been through automated tests on GitHub macOS 26 Intel machines; its interface has not been checked by hand. Linux remains unverified and has no installer in this release. Share feedback in [#1](https://github.com/Venustar-ZL/StackDock/issues/1).
+- v0.5.0 ships Windows x64 builds for Windows 10/11 and macOS builds for Apple Silicon and Intel. The macOS deployment target is 11.0. See the [test environment](docs/PERFORMANCE.md).
+- The v0.5.0 Mac builds have only been through automated tests on GitHub Apple Silicon and Intel machines; the new interface has not been checked by hand. Linux remains unverified and has no installer in this release. Share feedback in [#1](https://github.com/Venustar-ZL/StackDock/issues/1).
 - **Explicit Non-Goals**: StackDock is not a code editor, Git client, JVM debugger, or container/Kubernetes orchestrator, and never writes config files into user repos.
 - **Known Limitations**:
   - Gradle tasks with custom `doFirst` / `doLast` / `finalizedBy` hooks, Java 8 runtimes, `mainModule`, or multi-app commands fall back to running directly through Gradle and use the platform’s process cleanup mechanism on stop.
