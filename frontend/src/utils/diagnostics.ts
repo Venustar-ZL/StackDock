@@ -29,7 +29,7 @@ export function failureLine(logs: LogEntry[], status: ServiceStatus): number | n
       if (entry.text.startsWith('▶')) break;
       continue;
     }
-    if (entry.level === 'error') return entry.seq;
+    if (entry.level === 'error' && !entry.detail) return entry.seq;
     fallback ??= entry;
   }
   return (fallback ?? logs.at(-1))?.seq ?? null;
@@ -40,7 +40,7 @@ export function diagnoseFailure(logs: LogEntry[], status: ServiceStatus) {
   const last = logs.at(-1);
   const launchError = last?.stream === 'system' && /^✖ (启动失败|Launch failed)/.test(last.text);
   if (status !== 'crashed' && !launchError) return null;
-  const recent: { seq: number; text: string; level: string }[] = [];
+  const recent: { seq: number; text: string; level: string; detail?: boolean }[] = [];
   for (let i = logs.length - 1; i >= 0 && recent.length < 200; i--) {
     const entry = logs[i];
     if (entry.stream === 'system' && entry.text.startsWith('▶')) break;
@@ -48,6 +48,7 @@ export function diagnoseFailure(logs: LogEntry[], status: ServiceStatus) {
       recent.push({
         seq: entry.seq,
         level: entry.level,
+        detail: entry.detail,
         text: entry.text.slice(0, 2048).replace(/\x1b\[[0-9;]*m/g, ''),
       });
     }
@@ -56,7 +57,8 @@ export function diagnoseFailure(logs: LogEntry[], status: ServiceStatus) {
   for (const [key, match] of rules) {
     const hits = recent.filter((entry) => match.test(entry.text));
     // The error itself, rather than a detail repeated further down its stack trace.
-    const hit = hits.find((entry) => entry.level === 'error') ?? hits[0];
+    const errors = hits.filter((entry) => entry.level === 'error');
+    const hit = errors.find((entry) => !entry.detail) ?? errors[0] ?? hits[0];
     if (hit) return { key, seq: hit.seq };
   }
   return { key: 'unknown' as const, seq: null };

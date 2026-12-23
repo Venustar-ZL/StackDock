@@ -16,11 +16,6 @@ export function formatUptime(startedAt: string | null, nowMs: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function formatMemoryMb(mb: number | null | undefined): string {
-  if (mb === null || mb === undefined || mb <= 0) return '';
-  return mb >= 100 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
-}
-
 export function buildDefaultLogFileName(serviceName: string): string {
   const safe = serviceName.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'service';
   const now = new Date();

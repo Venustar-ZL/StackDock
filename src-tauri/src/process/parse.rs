@@ -130,6 +130,31 @@ fn names_warn_level(line: &str) -> bool {
     .is_match(line)
 }
 
+/// `java.lang.IllegalStateException: text` or `ValueError: text` at the start of a line.
+pub(super) fn names_exception(plain_text: &str) -> bool {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"^(?:Exception in thread .+ )?(?:[\w$]+\.)*(?:[A-Z][\w$]*)?(?:Error|Exception)(?::|\s*$)",
+        )
+        .unwrap()
+    })
+    .is_match(plain_text)
+}
+
+/// A line printed as part of the error above it. After a gap, indentation alone says nothing.
+pub(super) fn is_stack_line(plain_text: &str, after_gap: bool) -> bool {
+    static FRAME: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static LEVEL: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let frame = FRAME.get_or_init(|| {
+        Regex::new(r#"^\s*(?:Caused by|Suppressed): |^\s+(?:at \S|\.\.\. [0-9]+ |File ")"#).unwrap()
+    });
+    let level =
+        LEVEL.get_or_init(|| Regex::new(r"\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR)\b").unwrap());
+    frame.is_match(plain_text)
+        || (!after_gap && plain_text.starts_with([' ', '\t']) && !level.is_match(plain_text))
+}
+
 pub fn classify_log_level(stream: &str, plain_text: &str) -> &'static str {
     if stream == "system" {
         let lower = plain_text.to_ascii_lowercase();

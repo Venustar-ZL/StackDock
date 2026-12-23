@@ -145,7 +145,7 @@ function PortDialog({ request, done }: { request: Request; done: (proceed: boole
           {t('portGuard.startAnyway')}
         </Button>
         {freeable && (
-          <Button size="sm" variant="stop" disabled={busy} onClick={() => void free()}>
+          <Button size="sm" variant="danger" disabled={busy} onClick={() => void free()}>
             {t(busy ? 'portGuard.freeing' : 'portGuard.free')}
           </Button>
         )}

@@ -32,6 +32,7 @@ import {
   useElementWidth,
 } from '../utils/telemetry';
 import { Button, Tag } from './UiPrimitives';
+import { formatMemoryMb } from '../utils/memory';
 import { useI18n } from '../i18n';
 
 function formatUptime(startedAt: string | null | undefined, nowMs: number): string {
@@ -398,6 +399,7 @@ export function ServiceMonitorTab({
       let err = 0;
       let warn = 0;
       for (const l of logs) {
+        if (l.detail) continue;
         if (l.level === 'error') err++;
         else if (l.level === 'warn') warn++;
       }
@@ -480,8 +482,10 @@ export function ServiceMonitorTab({
             <div className="mt-2 flex items-baseline gap-1 font-mono-code text-xl font-semibold leading-7 tracking-tight text-[var(--ds-fg)] tabular-nums">
               {currentMem !== null && currentMem > 0 ? (
                 <>
-                  <span>{currentMem.toFixed(1)}</span>
-                  <span className="text-xs font-medium text-[var(--ds-fg-3)]">MB</span>
+                  <span>{formatMemoryMb(currentMem).split(' ')[0]}</span>
+                  <span className="text-xs font-medium text-[var(--ds-fg-3)]">
+                    {formatMemoryMb(currentMem).split(' ')[1]}
+                  </span>
                 </>
               ) : (
                 <span>—</span>
@@ -614,7 +618,7 @@ export function ServiceMonitorTab({
               points={chartPoints}
               accessor={(p) => p.memory_mb}
               stops={MEM_STOPS}
-              fallbackValueLabel={currentMem !== null ? `${currentMem.toFixed(1)} MB` : '—'}
+              fallbackValueLabel={currentMem !== null ? formatMemoryMb(currentMem) || '—' : '—'}
               subLabel={t('monitor.memChartSub')}
               emptyHint={t('monitor.memChartWait')}
               isHistorical={!isRunning}
@@ -672,7 +676,7 @@ export function ServiceMonitorTab({
                           </span>
                         </div>
                         <span className="shrink-0 font-mono-code text-xs font-medium text-[var(--ds-fg)] tabular-nums">
-                          {proc.memory_mb.toFixed(1)} MB
+                          {formatMemoryMb(proc.memory_mb) || '—'}
                         </span>
                       </div>
                       <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-[var(--ds-hairline)]">

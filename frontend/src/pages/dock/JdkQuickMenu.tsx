@@ -59,7 +59,7 @@ export function JdkQuickMenu({
       >
         <Coffee
           className={`h-3.5 w-3.5 shrink-0 ${
-            activeTc ? 'text-[var(--ds-warn-text)]' : 'text-[var(--ds-fg-3)]'
+            activeTc ? 'text-[var(--ds-accent-text)]' : 'text-[var(--ds-fg-3)]'
           }`}
         />
         <span className="max-w-[92px] truncate font-mono-code text-xs">{triggerLabel}</span>

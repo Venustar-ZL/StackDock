@@ -117,7 +117,8 @@ export function ServiceTree(props: DockState) {
             const runningCount = all.filter((s) => isUp(snapshots[s.id])).length;
             const batch = batchByProject.get(project.id);
             const launch = launchCount(all, snapshots, batch, nowMs);
-            const canStart = all.length > runningCount;
+            // A running launch already starts them, so stop takes the place of start.
+            const canStart = all.length > runningCount && !(batch && runningCount);
             const startLabel = t(runningCount ? 'tree.startRest' : 'tree.startGroup', {
               count: all.length - runningCount,
             });
@@ -160,10 +161,12 @@ export function ServiceTree(props: DockState) {
                     )}
                     {launch ? (
                       <span
-                        title={batch?.waiting ?? undefined}
-                        className="shrink-0 tabular-nums text-2xs font-medium text-[var(--ds-warn-text)]"
+                        title={[t('tree.readyCount', launch), batch?.waiting]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        className="shrink-0 tabular-nums font-mono-code text-2xs font-medium text-[var(--ds-warn-text)]"
                       >
-                        {t('tree.readyCount', launch)}
+                        {launch.ready}/{launch.total}
                       </span>
                     ) : (
                       <span className="shrink-0 tabular-nums font-mono-code text-2xs text-[var(--ds-fg-3)]">

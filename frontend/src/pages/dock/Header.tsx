@@ -11,7 +11,8 @@ import {
 import { openExternalUrl } from '../../api';
 import { Button, ServiceIconBadge, Tag } from '../../components/UiPrimitives';
 import { isPending, otherPorts } from '../../utils/launch';
-import { canBuild, formatMemoryMb, formatUptime, phaseLabel, statusLabel } from './labels';
+import { canBuild, formatUptime, phaseLabel, statusLabel } from './labels';
+import { formatMemoryMb } from '../../utils/memory';
 import { JdkQuickMenu } from './JdkQuickMenu';
 import { BuildActionMenu } from './BuildActionMenu';
 import { BranchMenu } from './BranchMenu';
@@ -66,7 +67,7 @@ export function Header(props: DockState) {
               <div className="flex items-center gap-2 overflow-hidden">
                 <h2
                   title={selectedService.name}
-                  className="line-clamp-2 break-all text-[calc(20px*var(--ds-ui-scale))] leading-7 font-semibold tracking-[-0.015em] text-[var(--ds-fg)]"
+                  className="min-w-0 truncate text-[calc(20px*var(--ds-ui-scale))] leading-7 font-semibold tracking-[-0.015em] text-[var(--ds-fg)]"
                 >
                   {selectedService.name}
                 </h2>

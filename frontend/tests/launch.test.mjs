@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchCount, launchPhase, otherPorts } from '../src/utils/launch.ts';
+import { launchCount, launchPhase, otherPorts, totalLaunch } from '../src/utils/launch.ts';
 import { nextError } from '../src/pages/dock/layout.ts';
 import { failureLine } from '../src/utils/diagnostics.ts';
+import { formatMemoryMb } from '../src/utils/memory.ts';
 import { pushToast } from '../src/app/useToasts.ts';
 
 const T0 = Date.parse('2026-01-01T00:00:00Z');
@@ -60,6 +61,20 @@ test('the launch count covers failed services and ends when nothing is pending',
   assert.equal(launchCount(services, snaps, undefined, T0 + 5000), null);
 });
 
+test('the sidebar adds up only the projects that are being started', () => {
+  const services = ['a', 'b', 'c'].map((id) => ({ ...web, id, project_id: id === 'c' ? 'idle' : 'busy' }));
+  const snaps = { a: snap({ ready_at: at(4) }), b: snap({}), c: snap({ ready_at: at(1) }) };
+  assert.deepEqual(totalLaunch(services, snaps, [], T0 + 5000), { ready: 1, total: 2 });
+  assert.equal(totalLaunch(services, { ...snaps, b: snap({ ready_at: at(4) }) }, [], T0 + 5000), null);
+});
+
+test('memory switches to GB once MB gets hard to read', () => {
+  assert.equal(formatMemoryMb(88.24), '88.2 MB');
+  assert.equal(formatMemoryMb(1023), '1023 MB');
+  assert.equal(formatMemoryMb(2519), '2.5 GB');
+  assert.equal(formatMemoryMb(0), '');
+});
+
 const line = (seq, level, text = '', stream = 'stdout') => ({ seq, level, text, stream });
 
 test('error navigation treats a stack trace as one error and wraps around', () => {
@@ -69,6 +84,8 @@ test('error navigation treats a stack trace as one error and wraps around', () =
   assert.equal(nextError(logs, 2, 1), 5);
   assert.equal(nextError(logs, 5, 1), 2);
   assert.equal(nextError([line(1, 'info')], null, 1), null);
+  const trace = { ...line(6, 'error'), detail: true };
+  assert.equal(nextError([...logs, trace, line(7, 'error')], 5, 1), 7);
 });
 
 test('a failure points at a known cause, else the last error of that run', () => {

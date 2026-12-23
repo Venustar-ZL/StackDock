@@ -143,7 +143,7 @@ export const inspection: PreviewHandlers = {
       ports: livePorts,
       log_stats: {
         total: logs.length,
-        error_count: logs.filter((l) => l.level === 'error').length,
+        error_count: logs.filter((l) => l.level === 'error' && !l.detail).length,
         warn_count: logs.filter((l) => l.level === 'warn').length,
         info_count: logs.filter((l) => l.level !== 'error' && l.level !== 'warn').length,
       },

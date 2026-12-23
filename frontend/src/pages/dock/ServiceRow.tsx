@@ -3,7 +3,6 @@ import type { Service, Project } from '../../api';
 import { LoaderCircle, Play, Square } from 'lucide-react';
 import { ServiceIconBadge } from '../../components/UiPrimitives';
 import {
-  formatMemoryMb,
   phaseLabel,
   statusLabel,
   shortKindLabel,
@@ -13,6 +12,7 @@ import {
 import { BranchLabel } from './BranchLabel';
 import { serviceBranch } from '../../utils/branches';
 import { isPending } from '../../utils/launch';
+import { formatMemoryMb } from '../../utils/memory';
 import { chosenRuntime } from '../../utils/runtimes';
 import { HealthLabel } from '../../components/HealthLabel';
 import { useI18n } from '../../i18n';
@@ -146,7 +146,7 @@ export function ServiceRow({
               <span className="shrink-0">·</span>
               <span
                 className={`truncate font-mono-code ${
-                  jdkInfo.source === 'service' ? 'text-[var(--ds-warn-text)]' : ''
+                  jdkInfo.source === 'service' ? 'font-medium text-[var(--ds-fg)]' : ''
                 }`}
               >
                 {shortJdkBadge(jdkInfo.tc)}
@@ -159,7 +159,7 @@ export function ServiceRow({
               {runtime ? (
                 <span
                   title={runtime.name}
-                  className={`truncate font-mono-code ${runtime.own ? 'text-[var(--ds-warn-text)]' : ''}`}
+                  className={`truncate font-mono-code ${runtime.own ? 'font-medium text-[var(--ds-fg)]' : ''}`}
                 >
                   {runtime.badge}
                 </span>
@@ -177,7 +177,7 @@ export function ServiceRow({
       </div>
       <div
         className="service-quick"
-        data-visible={isRunning || isSelected || status === 'stopping'}
+        data-visible={isRunning || isSelected || failed || status === 'stopping'}
       >
         {status === 'stopping' ? (
           <LoaderCircle className="m-1.5 size-4 animate-spin" aria-label={t('row.stoppingAria')} />

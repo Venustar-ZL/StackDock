@@ -26,6 +26,7 @@ import { LaunchStatus } from './components/LaunchStatus';
 import { DockPage } from './pages/DockPage';
 import { applyAppearance } from './utils/appearance';
 import { isAbnormal } from './utils/health';
+import { totalLaunch } from './utils/launch';
 import { writeStored } from './utils/storage';
 import { formatShortcut, IS_MAC } from './utils/platform';
 import { normalizeLocaleSetting, useI18n } from './i18n';
@@ -336,6 +337,11 @@ export function App() {
       totalMemoryMb: Math.round(mem * 10) / 10,
     };
   }, [snapshots]);
+  // Snapshots change with every step of a launch, so no clock of its own is needed.
+  const launching = React.useMemo(
+    () => totalLaunch(services, snapshots, launches, Date.now()),
+    [services, snapshots, launches],
+  );
 
   const activeNav = NAV_ITEMS.find((n) => n.key === tab) ?? NAV_ITEMS[0];
   const showTopImport = (tab === 'dock' && projects.length > 0) || tab === 'overview';
@@ -428,6 +434,7 @@ export function App() {
         status={{
           runningCount,
           abnormalCount,
+          launching,
           totalMemoryMb,
           version: overview?.app_version ?? appVersion,
           onShowAbnormal: () => setTab('overview'),

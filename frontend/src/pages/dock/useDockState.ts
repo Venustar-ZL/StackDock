@@ -216,7 +216,7 @@ export function useDockState({
   }, [rawLogs, levelFilter, logSearch]);
 
   const errorCount = React.useMemo(
-    () => rawLogs.reduce((acc, e) => acc + (e.level === 'error' ? 1 : 0), 0),
+    () => rawLogs.reduce((acc, e) => acc + (e.level === 'error' && !e.detail ? 1 : 0), 0),
     [rawLogs],
   );
 

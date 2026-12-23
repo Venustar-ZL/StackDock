@@ -17,7 +17,8 @@ import { Button, ServiceIconBadge, StatusDot } from '../components/UiPrimitives'
 import { formatLocaleClock, useI18n } from '../i18n';
 import { isUp, launchPhase } from '../utils/launch';
 import { unexpectedConflicts } from '../utils/ports';
-import { formatMemoryMb, phaseLabel } from './dock/labels';
+import { phaseLabel } from './dock/labels';
+import { formatMemoryMb } from '../utils/memory';
 
 function logTone(level: string): 'ok' | 'warn' | 'danger' | 'muted' {
   if (level === 'error') return 'danger';

@@ -33,7 +33,7 @@ const LogRow = React.memo(function LogRow({
   addBookmarkLabel: string;
   removeBookmarkLabel: string;
 }) {
-  const isErr = entry.level === 'error';
+  const isErr = entry.level === 'error' && !entry.detail;
   const isWarn = entry.level === 'warn';
   const isSys = entry.stream === 'system';
   return (
@@ -42,6 +42,8 @@ const LogRow = React.memo(function LogRow({
       className={`console-line flex items-baseline gap-3 rounded-sm px-2 py-[1.5px] ${
         isErr
           ? 'bg-rose-500/[0.14] shadow-[inset_2px_0_#fb7185]'
+          : entry.detail
+            ? 'rounded-none bg-[linear-gradient(#fb7185,#fb7185)] bg-[length:2px_100%] bg-no-repeat'
           : isWarn
             ? 'bg-amber-500/[0.07] shadow-[inset_2px_0_#fbbf24]'
             : isSys
@@ -79,7 +81,7 @@ const LogRow = React.memo(function LogRow({
       >
         <AnsiLine
           text={entry.text}
-          level={entry.level}
+          level={entry.detail ? 'info' : entry.level}
           searchQuery={searchQuery}
           onOpenUrl={openExternalUrl}
         />

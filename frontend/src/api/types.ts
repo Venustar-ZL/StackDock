@@ -277,6 +277,8 @@ export interface LogEntry {
   stream: 'stdout' | 'stderr' | 'system' | string;
   level: 'info' | 'warn' | 'error' | string;
   text: string;
+  /** Belongs to the error above it, such as a line of its stack trace. */
+  detail?: boolean;
 }
 
 export interface LogBatchEvent {

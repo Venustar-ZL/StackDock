@@ -90,19 +90,14 @@ export function Detail({
                   : t('logs.jumpLatest')}
               </button>
             ) : (
-              <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                {selectedJdkInfo?.tc && (
-                  <span className="max-w-32 truncate text-[var(--ds-term-runtime)]">
-                    {selectedJdkInfo.tc.name}
-                  </span>
-                )}
-                <span>
-                  {filteredLogs.length !== rawLogs.length
-                    ? t('logs.matchedPrefix', { count: filteredLogs.length })
-                    : ''}
-                  {t('logs.linesSummary', { count: rawLogs.length, limit: logBufferLimit })}
-                </span>
-              </div>
+              <span
+                title={t('logs.limitTitle', { limit: logBufferLimit })}
+                className="shrink-0 tabular-nums"
+              >
+                {filteredLogs.length !== rawLogs.length
+                  ? t('logs.matchedLines', { count: filteredLogs.length, total: rawLogs.length })
+                  : rawLogs.length > 0 && t('logs.lines', { count: rawLogs.length })}
+              </span>
             )}
           </div>
 
@@ -110,10 +105,14 @@ export function Detail({
           {filteredLogs.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
               <p className="font-sans text-sm font-medium text-[var(--ds-term-fg)]">
-                {rawLogs.length === 0 ? t('logs.readyTitle') : t('logs.noMatchTitle')}
+                {rawLogs.length > 0
+                  ? t('logs.noMatchTitle')
+                  : t(isSelectedRunning ? 'logs.waitingTitle' : 'logs.emptyTitle')}
               </p>
               <p className="mt-1 font-sans text-xs text-[var(--ds-term-muted)]">
-                {rawLogs.length === 0 ? t('logs.readyHint') : t('logs.noMatchHint')}
+                {rawLogs.length > 0
+                  ? t('logs.noMatchHint')
+                  : t(isSelectedRunning ? 'logs.waitingHint' : 'logs.emptyHint')}
               </p>
             </div>
           ) : (

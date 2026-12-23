@@ -85,7 +85,7 @@
 }
 
 /* A running service shows its address and uptime here; the list already names the project. */
-@container detail (width < 820px) {
+@container detail (width < 960px) {
   .service-project {
     display: none;
   }
@@ -97,7 +97,7 @@
   min-width: 124px;
 }
 
-@container detail (width < 740px) {
+@container detail (width < 900px) {
   .service-memory {
     display: none;
   }
@@ -117,15 +117,33 @@
   color: var(--ds-fg-3);
 }
 
-@container detail (width < 600px) {
-  .service-actions button[aria-haspopup] {
+/* The name, the address and the branch come before the labels of secondary actions. */
+@container detail (width < 840px) {
+  .service-actions button[aria-haspopup='menu'] {
     width: 32px;
     justify-content: center;
     padding: 0;
   }
 
-  .service-actions button[aria-haspopup] :is(span, svg:last-child) {
+  .service-actions button[aria-haspopup='menu'] :is(span, svg:not(:first-child)),
+  .service-actions button[aria-haspopup='listbox'] svg {
     display: none;
+  }
+}
+
+@container detail (width < 600px) {
+  .service-actions button[aria-haspopup='listbox'] {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .service-actions button[aria-haspopup='listbox'] span {
+    display: none;
+  }
+
+  .service-actions button[aria-haspopup='listbox'] svg:first-child {
+    display: block;
   }
   .service-heading > div:first-child,
   .service-heading > div:first-child > div {
@@ -136,7 +154,7 @@
   }
 }
 
-@container detail (width < 540px) {
+@container detail (width < 550px) {
   .save-hint {
     display: none;
   }

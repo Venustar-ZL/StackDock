@@ -149,8 +149,7 @@ function LogTools(props: DockState) {
 
 export function LogControls(props: DockState) {
   const { t } = useI18n();
-  const { detailTab, setDetailTab, levelFilter, setLevelFilter, errorCount, rawLogs, stepError } =
-    props;
+  const { detailTab, setDetailTab, levelFilter, setLevelFilter, errorCount, stepError } = props;
   const logs = detailTab === 'logs';
   const tabs = [
     ['logs', t('detail.tabLogs')],
@@ -170,13 +169,13 @@ export function LogControls(props: DockState) {
               onClick={() => setDetailTab(tab)}
             >
               {label}
-              {tab === 'logs' && rawLogs.length > 0 && (
+              {tab === 'logs' && errorCount > 0 && (
                 <span
                   className="font-mono-code text-2xs tabular-nums"
-                  data-error={!!errorCount}
-                  title={errorCount ? t('row.errorCountTitle') : t('logs.bufferLinesTitle')}
+                  data-error="true"
+                  title={t('row.errorCountTitle')}
                 >
-                  {errorCount || rawLogs.length}
+                  {errorCount}
                 </span>
               )}
             </button>

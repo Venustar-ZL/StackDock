@@ -9,6 +9,12 @@
 - 修复预期端口与实际端口不一致时服务一直显示等待、整组启动 60 秒后中止的问题。StackDock 直接查询服务进程监听的端口，持续约 5 秒后按实际端口视为就绪，不要求日志写明端口。
 - 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。服务同时监听多个端口且无法判断时，可以直接选择。
 - 预期端口输入框旁说明它的用途，它不会改变服务实际使用的端口。
+- 错误的堆栈与错误归为一组：筛选「错误」时能看到完整堆栈，一个错误只计一次。
+- 启动失败的提示写明是哪个程序占用了端口，可以直接处理并重新启动。列表中失败的服务直接显示启动按钮。
+- 左下角显示启动进度。整组启动时，项目名称不再被挤掉。
+- 修复默认窗口宽度下分支名被遮住、窄窗口中「更多操作」按钮空白的问题，较长的服务名不再折成两行。
+- 日志的行数、空白提示和搜索结果改用更容易看懂的文字，「日志」标签上的数字只表示错误数。
+- 内存超过 1 GB 时按 GB 显示。没有修改时「保存配置」不可点，构建命令示例与服务类型一致。
 
 ### English
 
@@ -19,6 +25,12 @@
 - Fixed services that kept waiting, and group starts that were aborted after 60 seconds, when the expected port did not match the actual one. StackDock now looks up the ports the service's own processes listen on and treats it as ready after about 5 seconds on another port, whether or not the log mentions it.
 - When the ports differ, the service page shows both and can set the expected port to the actual one. If the service listens on several ports and none stands out, you can choose one there.
 - The expected port field now explains what it is for. It does not change the port the service uses.
+- A stack trace now belongs to its error: the Error filter shows the whole trace, and one error counts once.
+- When a start fails because of a port, the hint names the program holding it and lets you deal with it and start again. Failed services show their start button in the list.
+- The sidebar shows how far a launch has got, and project names are no longer squeezed out while a group starts.
+- Fixed the branch being cut off at the default window width and the blank "More actions" button in narrow windows. Long service names stay on one line.
+- Clearer wording for log line counts, empty logs and search results. The number on the Logs tab is now always the number of errors.
+- Memory above 1 GB is shown in GB. Save Config is disabled until something changes, and the build command example matches the service type.
 
 ## 0.6.0 · 2026-12-23
 

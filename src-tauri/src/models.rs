@@ -227,6 +227,9 @@ pub struct LogEntry {
     pub stream: String,
     pub level: String,
     pub text: String,
+    /// Belongs to the error above it, such as a line of its stack trace, and is not counted again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub detail: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

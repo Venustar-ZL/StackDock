@@ -3,12 +3,15 @@ import { ChevronRight, Square } from 'lucide-react';
 import { NavigationRail } from '../components/NavigationRail';
 import { StatusDot, useConfirmClick } from '../components/UiPrimitives';
 import { useI18n } from '../i18n';
+import { formatMemoryMb } from '../utils/memory';
 import { formatShortcut } from '../utils/platform';
 import { BrandGlyph, NAV_ITEMS, type TabKey } from './navigation';
 
 interface SidebarStatus {
   runningCount: number;
   abnormalCount: number;
+  /** Set while services are on their way up. */
+  launching: { ready: number; total: number } | null;
   totalMemoryMb: number;
   version: string;
   onShowAbnormal: () => void;
@@ -19,6 +22,7 @@ interface SidebarStatus {
 function StatusCard({
   runningCount,
   abnormalCount,
+  launching,
   totalMemoryMb,
   version,
   onShowAbnormal,
@@ -29,7 +33,6 @@ function StatusCard({
   const stopLabel = armed
     ? t('sidebar.confirmStopAll', { count: runningCount })
     : t('sidebar.stopAll');
-  const memory = totalMemoryMb >= 100 ? Math.round(totalMemoryMb) : totalMemoryMb.toFixed(1);
   const stopTone = armed
     ? 'bg-[var(--ds-danger-soft)] text-[var(--ds-danger-text)]'
     : 'text-[var(--ds-fg-2)] [@media(hover:hover)]:hover:bg-[var(--ds-danger-soft)] [@media(hover:hover)]:hover:text-[var(--ds-danger-text)]';
@@ -44,7 +47,7 @@ function StatusCard({
             </span>
           </div>
           <div className="mt-0.5 tabular-nums text-base font-semibold tracking-[-0.01em] text-[var(--ds-fg)]">
-            {totalMemoryMb > 0 ? `${memory} MB` : '—'}
+            {formatMemoryMb(totalMemoryMb) || '—'}
           </div>
           {abnormalCount > 0 ? (
             <button
@@ -58,9 +61,13 @@ function StatusCard({
             </button>
           ) : (
             <div className="mt-1 flex items-center gap-2 py-1 text-xs text-[var(--ds-fg-2)]">
-              <StatusDot tone={runningCount > 0 ? 'ok' : 'muted'} />
+              <StatusDot tone={launching ? 'warn' : runningCount > 0 ? 'ok' : 'muted'} />
               <span className="truncate">
-                {runningCount > 0 ? t('sidebar.healthy') : t('sidebar.idle')}
+                {launching
+                  ? t('sidebar.launching', launching)
+                  : runningCount > 0
+                    ? t('sidebar.healthy')
+                    : t('sidebar.idle')}
               </span>
             </div>
           )}

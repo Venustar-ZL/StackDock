@@ -16,6 +16,23 @@ import { useServiceConfig } from './useServiceConfig';
 import { useI18n } from '../../i18n';
 import { IS_MAC } from '../../utils/platform';
 
+function prebuildExample(kind: ServiceKind): string {
+  switch (kind) {
+    case 'java_maven':
+      return `${IS_MAC ? './mvnw' : 'mvnw.cmd'} -pl gateway -am install -DskipTests`;
+    case 'java_gradle':
+      return `${IS_MAC ? './gradlew' : 'gradlew.bat'} :gateway:classes`;
+    case 'node':
+      return 'pnpm run build';
+    case 'python':
+      return 'pip install -r requirements.txt';
+    case 'go':
+      return 'go build ./...';
+    default:
+      return '';
+  }
+}
+
 export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0]) {
   const { t } = useI18n();
   const form = useServiceConfig(props);
@@ -131,11 +148,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                 <input
                   value={preCommand}
                   onChange={(e) => setPreCommand(e.target.value)}
-                  placeholder={
-                    IS_MAC
-                      ? './mvnw -pl gateway -am install -DskipTests'
-                      : 'mvnw.cmd -pl gateway -am install -DskipTests'
-                  }
+                  placeholder={prebuildExample(kind)}
                   className={`${inputClass} font-mono-code`}
                 />
               </FieldLabel>
@@ -298,7 +311,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
             {isRunning ? t('config.runningHint') : t('config.stoppedHint')}
           </span>
         </div>
-        <Button type="submit" size="sm" variant="accent" disabled={saving}>
+        <Button type="submit" size="sm" variant={dirty ? 'accent' : 'secondary'} disabled={saving || !dirty}>
           {saving ? t('common.saving') : t('config.saveBtn')}
         </Button>
       </div>

@@ -109,6 +109,90 @@ fn ring_buffer_evicts_oldest_lines_when_capacity_exceeded() {
     assert_eq!(tail[2].text, "line 5");
 }
 
+/// Classifies and stores each line the way the output reader does.
+fn ring_of(stream: &str, lines: &[&str]) -> RingLogBuffer {
+    let mut ring = RingLogBuffer::new(100);
+    for line in lines {
+        ring.push(stream, classify_log_level(stream, line), (*line).into());
+    }
+    ring
+}
+
+#[test]
+fn a_stack_trace_belongs_to_its_error_and_counts_once() {
+    let java = [
+        "2026-01-01 10:00:00 ERROR [main] o.a.c.Order : query failed",
+        "",
+        "java.lang.IllegalStateException: boom",
+        "\tat com.example.Order.run(Order.java:42)",
+        "Caused by: java.sql.SQLException: no connection",
+        "\tat com.example.Db.open(Db.java:7)",
+        "\t... 12 more",
+        "2026-01-01 10:00:01 INFO [main] o.a.c.Order : still alive",
+    ];
+    for stream in ["stdout", "stderr"] {
+        let ring = ring_of(stream, &java);
+        assert_eq!(ring.stats.error_count, 1, "{stream}");
+        let tail = ring.tail(100);
+        let details: Vec<bool> = tail.iter().map(|line| line.detail).collect();
+        assert_eq!(
+            details,
+            [false, false, true, true, true, true, true, false],
+            "{stream}"
+        );
+        assert!(tail[2..7].iter().all(|line| line.level == "error"));
+    }
+
+    let python = [
+        "Traceback (most recent call last):",
+        "  File \"app.py\", line 3, in <module>",
+        "    run()",
+        "ValueError: bad input",
+        "ValueError: another one",
+    ];
+    assert_eq!(ring_of("stderr", &python).stats.error_count, 2);
+}
+
+#[test]
+fn only_what_follows_an_error_closely_belongs_to_it() {
+    let ring = ring_of(
+        "stdout",
+        &[
+            "ERROR first",
+            "ERROR second",
+            "  INFO indented but a message of its own",
+            "\tat not.after.an.Error(No.java:1)",
+            "ERROR third",
+            "",
+            "  Local: http://localhost:5173/",
+        ],
+    );
+    assert_eq!(ring.stats.error_count, 3);
+    assert!(ring.tail(100).iter().all(|line| !line.detail));
+
+    // Output of the other stream does not end a trace.
+    let mut ring = RingLogBuffer::new(100);
+    ring.push("stderr", "error", "Error: listen EADDRINUSE".into());
+    ring.push("stdout", "info", "tick".into());
+    ring.push("stderr", "warn", "    at listen (net.js:1)".into());
+    assert!(ring.tail(1)[0].detail);
+    assert_eq!((ring.stats.error_count, ring.stats.warn_count), (1, 0));
+}
+
+#[test]
+fn evicting_a_stack_trace_keeps_the_counts_right() {
+    let mut ring = RingLogBuffer::new(2);
+    ring.push("stderr", "error", "Error: x".into());
+    for _ in 0..5 {
+        ring.push("stderr", "warn", "    at y (z.js:1)".into());
+    }
+    let stats = &ring.stats;
+    assert_eq!(
+        (stats.total, stats.error_count, stats.warn_count),
+        (2, 0, 0)
+    );
+}
+
 #[test]
 fn extracts_urls_and_ports_from_vite_and_spring_logs() {
     let vite_line = "  \x1b[32m➜\x1b[0m  Local:   \x1b[36mhttp://localhost:5173/\x1b[0m";

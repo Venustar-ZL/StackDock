@@ -78,3 +78,25 @@ export function launchCount(
   }
   return pending ? { ready, total } : null;
 }
+
+/** The same count over every project that is being started. */
+export function totalLaunch(
+  services: Service[],
+  snapshots: Record<string, ServiceRuntimeSnapshot>,
+  batches: LaunchProgress[],
+  now: number,
+): { ready: number; total: number } | null {
+  let ready = 0;
+  let total = 0;
+  for (const id of new Set(services.map((service) => service.project_id))) {
+    const count = launchCount(
+      services.filter((service) => service.project_id === id),
+      snapshots,
+      batches.find((batch) => batch.project_id === id),
+      now,
+    );
+    ready += count?.ready ?? 0;
+    total += count?.total ?? 0;
+  }
+  return total ? { ready, total } : null;
+}

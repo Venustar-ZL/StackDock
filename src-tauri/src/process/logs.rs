@@ -11,6 +11,17 @@ pub struct RingLogBuffer {
     capacity: usize,
     next_seq: u64,
     cleared_through: u64,
+    error: Option<OpenError>,
+}
+
+/// The last error printed, while the lines that follow may still belong to it.
+#[derive(Debug)]
+struct OpenError {
+    stream: String,
+    /// The exception was already named, so another one is an error of its own.
+    named: bool,
+    /// An empty line followed. Only what is unmistakably part of a stack trace still belongs to it.
+    gap: bool,
 }
 
 impl RingLogBuffer {
@@ -23,6 +34,7 @@ impl RingLogBuffer {
             bytes: 0,
             next_seq: 1,
             cleared_through: 0,
+            error: None,
         }
     }
 
@@ -30,29 +42,67 @@ impl RingLogBuffer {
         let cap = capacity.max(1);
         self.capacity = cap;
         while self.entries.len() > self.capacity || self.bytes > LOG_BYTES {
-            if let Some(old) = self.entries.pop_front() {
-                self.bytes -= old.text.len();
-                self.count(&old.level, false);
-            }
+            self.drop_oldest();
         }
     }
 
+    fn drop_oldest(&mut self) {
+        if let Some(old) = self.entries.pop_front() {
+            self.bytes -= old.text.len();
+            self.count(&old, false);
+        }
+    }
+
+    /// Whether this line continues the last error of the same stream.
+    fn continues_error(&mut self, stream: &str, level: &str, text: &str) -> bool {
+        if stream == "system" {
+            self.error = None;
+            return false;
+        }
+        let open = self.error.as_mut().filter(|error| error.stream == stream);
+        if open.is_none() && level != "error" {
+            return false;
+        }
+        let plain = strip_ansi(text);
+        if let Some(error) = open {
+            if plain.trim().is_empty() {
+                error.gap = true;
+                return false;
+            }
+            let exception = !error.named && names_exception(&plain);
+            if exception || is_stack_line(&plain, error.gap) {
+                error.named |= exception;
+                error.gap = false;
+                return true;
+            }
+            self.error = None;
+        }
+        if level == "error" {
+            self.error = Some(OpenError {
+                stream: stream.to_string(),
+                named: names_exception(&plain),
+                gap: false,
+            });
+        }
+        false
+    }
+
     pub fn push(&mut self, stream: &str, level: &str, text: String) {
+        let detail = self.continues_error(stream, level, &text);
+        let level = if detail { "error" } else { level };
         let entry = LogEntry {
             seq: self.next_seq,
             ts: utc_now_iso(),
             stream: stream.to_string(),
             level: level.to_string(),
             text,
+            detail,
         };
         self.next_seq += 1;
-        self.count(level, true);
+        self.count(&entry, true);
         self.bytes += entry.text.len();
         if self.entries.len() >= self.capacity {
-            if let Some(old) = self.entries.pop_front() {
-                self.bytes -= old.text.len();
-                self.count(&old.level, false);
-            }
+            self.drop_oldest();
         }
         self.entries.push_back(entry);
         self.set_capacity(self.capacity);
@@ -64,19 +114,17 @@ impl RingLogBuffer {
         self.entries.iter().skip(len - take).cloned().collect()
     }
 
-    fn count(&mut self, level: &str, add: bool) {
-        let count = match level {
+    fn count(&mut self, entry: &LogEntry, add: bool) {
+        let step = |count: &mut usize| *count = if add { *count + 1 } else { *count - 1 };
+        step(&mut self.stats.total);
+        if entry.detail {
+            return;
+        }
+        step(match entry.level.as_str() {
             "error" => &mut self.stats.error_count,
             "warn" => &mut self.stats.warn_count,
             _ => &mut self.stats.info_count,
-        };
-        if add {
-            *count += 1;
-            self.stats.total += 1;
-        } else {
-            *count -= 1;
-            self.stats.total -= 1;
-        }
+        });
     }
 
     pub fn clear(&mut self) {
@@ -84,6 +132,7 @@ impl RingLogBuffer {
         self.cleared_through = self.next_seq - 1;
         self.entries.clear();
         self.bytes = 0;
+        self.error = None;
     }
 
     pub fn is_empty(&self) -> bool {
