@@ -293,7 +293,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
       </div>
 
       {/* Sticky Footer Action Bar */}
-      <div className="detail-scroll flex shrink-0 items-center justify-between gap-3 border-t border-[var(--ds-hairline)] bg-[var(--ds-canvas)] py-3">
+      <div className="config-footer detail-scroll flex shrink-0 items-center justify-between gap-3 border-t border-[var(--ds-hairline)] bg-[var(--ds-canvas)] py-3">
         <div className="flex items-center gap-3">
           <ConfirmDeleteButton
             size="sm"

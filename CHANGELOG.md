@@ -14,6 +14,7 @@
 - 左下角显示启动进度。整组启动时，项目名称不再被挤掉。
 - 修复默认窗口宽度下分支名被遮住、窄窗口中「更多操作」按钮空白的问题，较长的服务名不再折成两行。
 - 日志的行数、空白提示和搜索结果改用更容易看懂的文字，「日志」标签上的数字只表示错误数。
+- 通知不再遮住配置页和抽屉里的保存按钮，也不再与启动进度重叠。
 - 内存超过 1 GB 时按 GB 显示。没有修改时「保存配置」不可点，构建命令示例与服务类型一致。
 
 ### English
@@ -30,6 +31,7 @@
 - The sidebar shows how far a launch has got, and project names are no longer squeezed out while a group starts.
 - Fixed the branch being cut off at the default window width and the blank "More actions" button in narrow windows. Long service names stay on one line.
 - Clearer wording for log line counts, empty logs and search results. The number on the Logs tab is now always the number of errors.
+- Notifications no longer cover the save buttons of the Config tab and the drawers, or overlap the launch progress.
 - Memory above 1 GB is shown in GB. Save Config is disabled until something changes, and the build command example matches the service type.
 
 ## 0.6.0 · 2026-12-23

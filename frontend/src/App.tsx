@@ -634,10 +634,11 @@ export function App() {
         onToast={showToast}
       />
 
-      {(tab !== 'dock' || aggregateIds.length > 0) && (
-        <LaunchStatus projects={projects} batches={launches} />
-      )}
-      <Toasts toasts={toasts} onClose={closeToast} />
+      <Toasts toasts={toasts} onClose={closeToast}>
+        {(tab !== 'dock' || aggregateIds.length > 0) && (
+          <LaunchStatus projects={projects} batches={launches} />
+        )}
+      </Toasts>
     </div>
   );
 }

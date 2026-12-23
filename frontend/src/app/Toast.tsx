@@ -1,4 +1,5 @@
-/** Floating status messages in the bottom-right corner, newest at the bottom. */
+/** Floating status messages, newest at the bottom. index.css keeps them off the save buttons. */
+import type React from 'react';
 import { X } from 'lucide-react';
 import { StatusDot } from '../components/UiPrimitives';
 import { useI18n } from '../i18n';
@@ -48,13 +49,16 @@ function Toast({ toast, onClose }: { toast: ToastState; onClose: () => void }) {
 export function Toasts({
   toasts,
   onClose,
+  children,
 }: {
   toasts: ToastState[];
   onClose: (id: number) => void;
+  /** Shown above the messages, in the same column. */
+  children?: React.ReactNode;
 }) {
-  if (!toasts.length) return null;
   return (
-    <div className="pointer-events-none fixed right-5 bottom-16 z-50 flex max-h-[60vh] max-w-[min(420px,90vw)] flex-col items-end gap-2 overflow-y-auto md:bottom-5">
+    <div className="toast-stack pointer-events-none fixed z-50 flex max-h-[60vh] max-w-[min(420px,90vw)] flex-col gap-2 overflow-y-auto">
+      {children}
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onClose={() => onClose(toast.id)} />
       ))}

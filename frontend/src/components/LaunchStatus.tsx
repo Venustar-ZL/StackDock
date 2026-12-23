@@ -13,7 +13,7 @@ export function LaunchStatus({
   const { t } = useI18n();
   if (!batches.length) return null;
   return (
-    <aside role="status" className="pointer-events-none fixed right-5 bottom-20 z-[80] flex w-80 max-w-[90vw] flex-col gap-2">
+    <aside role="status" className="flex w-80 max-w-full shrink-0 flex-col gap-2">
       {batches.map((batch) => (
         <section key={batch.project_id} className="mac-glass rounded-xl border border-[var(--ds-hairline-strong)] p-3.5 text-xs shadow-[var(--ds-workspace-shadow)]">
           <div className="flex items-center gap-2 font-medium">
