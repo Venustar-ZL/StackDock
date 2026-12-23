@@ -693,6 +693,7 @@ export function NewServiceDrawer({
               placeholder="8080"
               className={`${inputClass} font-mono-code`}
             />
+            <p className="text-2xs text-[var(--ds-fg-3)]">{t('config.expectedPortHint')}</p>
           </FieldLabel>
         </div>
 

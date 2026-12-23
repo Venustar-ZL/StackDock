@@ -191,9 +191,10 @@ impl ProcessManager {
                 if active.is_prebuild || entry.snapshot.status == "stopping" {
                     return None;
                 }
-                let port = active
-                    .probe
-                    .port
+                let port = entry
+                    .snapshot
+                    .actual_port
+                    .or(active.probe.port)
                     .or_else(|| entry.snapshot.detected_ports.first().copied())
                     .or_else(|| entry.snapshot.health.as_ref().map(|h| h.port))?;
                 Some(Target {

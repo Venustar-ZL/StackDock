@@ -113,6 +113,9 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                     className={`${inputClass} font-mono-code`}
                   />
                 </FieldLabel>
+                <p className="col-span-2 text-2xs text-[var(--ds-fg-3)]">
+                  {t('config.expectedPortHint')}
+                </p>
               </div>
             </div>
 

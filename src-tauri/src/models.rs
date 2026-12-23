@@ -264,6 +264,9 @@ pub struct ServiceRuntimeSnapshot {
     /// wrote output. Kept after a crash, to tell a failed launch from a later exit.
     #[serde(default)]
     pub ready_at: Option<String>,
+    /// The port this run opened instead of its expected one, which counts as ready too.
+    #[serde(default)]
+    pub actual_port: Option<u16>,
     pub detected_urls: Vec<String>,
     pub detected_ports: Vec<u16>,
     pub resolved_jdk: Option<String>,
@@ -288,6 +291,7 @@ impl ServiceRuntimeSnapshot {
             exit_code: None,
             started_at: None,
             ready_at: None,
+            actual_port: None,
             detected_urls: Vec::new(),
             detected_ports: Vec::new(),
             resolved_jdk: None,

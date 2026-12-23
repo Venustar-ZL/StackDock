@@ -60,6 +60,7 @@ impl ExitMonitor {
                 let continues = chain_after.is_some();
                 if continues {
                     entry.snapshot.ready_at = None;
+                    entry.snapshot.actual_port = None;
                 }
                 let old_active = entry.active.take();
                 entry.snapshot.health = None;

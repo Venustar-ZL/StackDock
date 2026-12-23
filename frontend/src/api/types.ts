@@ -332,6 +332,8 @@ export interface ServiceRuntimeSnapshot {
   started_at: string | null;
   /** When this run became usable; kept after a crash. */
   ready_at?: string | null;
+  /** The port this run opened instead of its expected one. */
+  actual_port?: number | null;
   detected_urls: string[];
   detected_ports: number[];
   resolved_jdk: string | null;

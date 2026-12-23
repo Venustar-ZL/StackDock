@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchCount, launchPhase } from '../src/utils/launch.ts';
+import { launchCount, launchPhase, mismatchedPort } from '../src/utils/launch.ts';
 import { nextError } from '../src/pages/dock/layout.ts';
 import { failureLine } from '../src/utils/diagnostics.ts';
 import { pushToast } from '../src/app/useToasts.ts';
@@ -21,6 +21,16 @@ test('a service with an expected port is only ready once that port is open', () 
   assert.equal(phase({ ready_at: at(12) }, 23), null);
   // A wrong port setting does not leave the row waiting forever.
   assert.equal(phase({}, 200), null);
+});
+
+test('a port mismatch is reported until the setting matches or the service stops', () => {
+  const up = snap({ ready_at: at(6), actual_port: 5174 });
+  assert.equal(phase({ ready_at: at(6), actual_port: 5174 }, 7).kind, 'ready');
+  assert.equal(mismatchedPort(web, up), 5174);
+  assert.equal(mismatchedPort({ expected_port: 5174 }, up), null);
+  assert.equal(mismatchedPort({ expected_port: null }, up), null);
+  assert.equal(mismatchedPort(web, { ...up, status: 'stopped' }), null);
+  assert.equal(mismatchedPort(web, snap({})), null);
 });
 
 test('build, queue and failure states are told apart', () => {

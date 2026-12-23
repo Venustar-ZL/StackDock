@@ -214,7 +214,8 @@ impl ProcessManager {
     /// Reports the logged ports a service really listens on. If none is held by its own processes
     /// (the server may run elsewhere, e.g. in a container), a port held by a process that belongs
     /// to no managed service is accepted; one held by another managed service never is.
-    /// Also records when a service starts listening on its expected port, which it may never log.
+    /// Also records when a service starts listening on its expected port, which it may never log,
+    /// or has settled on another one.
     pub fn refresh_detected_endpoints(&self) {
         let has_candidates = {
             let entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
@@ -231,22 +232,27 @@ impl ProcessManager {
         let managed = self.all_managed_pids();
 
         let mut changed = Vec::new();
+        let mut mismatches = Vec::new();
         {
             let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
             for (sid, entry) in entries.iter_mut() {
                 if entry.active.is_none() {
                     continue;
                 }
-                let became_ready = entry.awaited_port().is_some_and(|(port, probe)| {
-                    listeners
-                        .get(&port)
-                        .is_some_and(|pids| probe.accepts(sid, pids, &managed))
-                });
-                if became_ready {
-                    entry.snapshot.ready_at = Some(utc_now_iso());
+                let before = (
+                    entry.snapshot.ready_at.is_some(),
+                    entry.snapshot.actual_port,
+                );
+                if let Some(ports) = entry.settle_port(sid, &listeners, &managed) {
+                    mismatches.push((sid.clone(), entry.last_run, ports));
                 }
+                let settled = before
+                    != (
+                        entry.snapshot.ready_at.is_some(),
+                        entry.snapshot.actual_port,
+                    );
                 if entry.logged_endpoints.is_empty() {
-                    if became_ready {
+                    if settled {
                         changed.push(entry.snapshot.clone());
                     }
                     continue;
@@ -268,7 +274,7 @@ impl ProcessManager {
                 }
                 let ports: Vec<u16> = found.iter().map(|(port, _)| *port).collect();
                 let urls: Vec<String> = found.iter().map(|(_, url)| url.clone()).collect();
-                if became_ready
+                if settled
                     || entry.snapshot.detected_ports != ports
                     || entry.snapshot.detected_urls != urls
                 {
@@ -280,6 +286,17 @@ impl ProcessManager {
         }
         for snap in &changed {
             self.emit_status(snap);
+        }
+        for (sid, run, (expected, actual)) in mismatches {
+            self.append_output_inner(
+                &sid,
+                "system",
+                crate::tf!(
+                    "⚠ 服务没有监听预期端口 {expected}，实际监听 {actual}，已按实际端口视为就绪。可在服务配置中修改预期端口",
+                    "⚠ The service is listening on {actual}, not on its expected port {expected}. It is treated as ready; correct the expected port in its configuration"
+                ),
+                Some(run),
+            );
         }
     }
 }

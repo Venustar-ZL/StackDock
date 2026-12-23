@@ -1,7 +1,7 @@
 import type { ServiceRuntimeSnapshot, PortEntry, ServiceOrderItem } from '../api';
 import { previewState, emitPreview, pushPreviewServiceLog } from './state';
 import type { PreviewHandlers } from './state';
-import { FAILING_SERVICE } from './scenarios';
+import { FAILING_SERVICE, OTHER_PORT_SERVICE } from './scenarios';
 import { t } from '../i18n';
 const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
 
@@ -76,6 +76,18 @@ export const runtime: PreviewHandlers = {
           log('stderr', 'error', `Web server failed to start. Port ${port} was already in use.`);
           log('system', 'error', '✖ exit=1');
           apply({ status: 'crashed', pid: null, exit_code: 1, memory_mb: null, cpu_percent: null });
+        } else if (port && id === OTHER_PORT_SERVICE) {
+          const actual = port + 1;
+          log('stdout', 'info', listeningLine(svc?.kind, actual));
+          apply({
+            detected_urls: [`http://localhost:${actual}/`],
+            detected_ports: [actual],
+          });
+          timers.get(id)?.push(
+            setTimeout(() => {
+              apply({ ready_at: new Date().toISOString(), actual_port: actual });
+            }, 5000),
+          );
         } else if (port) {
           log('stdout', 'info', listeningLine(svc?.kind, port));
           apply({

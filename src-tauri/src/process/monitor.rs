@@ -46,7 +46,10 @@ impl ProcessManager {
 
         let managed_pids = self.all_managed_pids();
         let expected_port = service.and_then(|s| s.expected_port);
-        let probe_port = expected_port.or_else(|| snapshot.detected_ports.first().copied());
+        let probe_port = snapshot
+            .actual_port
+            .or(expected_port)
+            .or_else(|| snapshot.detected_ports.first().copied());
 
         let ports: Vec<PortEntry> = crate::ports::scan_listening_ports(all_services, &managed_pids)
             .unwrap_or_default()

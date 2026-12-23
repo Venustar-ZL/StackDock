@@ -14,6 +14,15 @@ export function isUp(snap: ServiceRuntimeSnapshot | undefined): boolean {
   return snap?.status === 'running' || snap?.status === 'starting';
 }
 
+/** The port a running service opened instead of the one configured for it. */
+export function mismatchedPort(
+  service: Pick<Service, 'expected_port'>,
+  snap: ServiceRuntimeSnapshot | undefined,
+): number | null {
+  const actual = isUp(snap) ? snap?.actual_port : null;
+  return actual && service.expected_port && actual !== service.expected_port ? actual : null;
+}
+
 /** What a service is doing on its way up, or null when there is nothing to tell. */
 export function launchPhase(
   service: Pick<Service, 'id' | 'expected_port'>,

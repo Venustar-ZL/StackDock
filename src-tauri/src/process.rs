@@ -35,6 +35,9 @@ const ENDPOINT_REFRESH_DIRTY: u8 = 2;
 const GRACEFUL_STOP_TIMEOUT_MS: u64 = 3000;
 const LOG_FLUSH_INTERVAL_MS: u64 = 50;
 const PORT_READY_TIMEOUT_SECS: u64 = 60;
+/// How long a service may listen elsewhere before its expected port is taken to be a wrong setting.
+/// Some services open a management port first.
+const OTHER_PORT_GRACE: Duration = Duration::from_secs(5);
 
 // =============================================================================
 // Platform Process Tree Handle (Win32 Job Object / Unix Process Group)
@@ -115,6 +118,8 @@ struct ServiceRuntimeEntry {
     /// Local ports mentioned in the output, with the first URL seen for each. A service also logs
     /// addresses it only talks to (a proxy target, say), so these are candidates, not its own ports.
     logged_endpoints: Vec<(u16, String)>,
+    /// When this run was first seen listening on a port other than the expected one.
+    other_port_since: Option<(Instant, String)>,
 }
 
 impl ServiceRuntimeEntry {
@@ -132,6 +137,7 @@ impl ServiceRuntimeEntry {
             last_cpu_sample: None,
             last_processes: Vec::new(),
             logged_endpoints: Vec::new(),
+            other_port_since: None,
         }
     }
 
@@ -142,6 +148,55 @@ impl ServiceRuntimeEntry {
             return None;
         }
         Some((active.probe.port?, active.probe.clone()))
+    }
+
+    /// Updates readiness from the port table. Returns the expected and the actual port when the
+    /// service has just been accepted on a port other than the expected one.
+    fn settle_port(
+        &mut self,
+        id: &str,
+        listeners: &HashMap<u16, Vec<u32>>,
+        managed: &HashMap<u32, String>,
+    ) -> Option<(u16, u16)> {
+        let active = self.active.as_ref().filter(|a| !a.is_prebuild)?;
+        let expected = active.probe.port?;
+        if self.snapshot.status == "stopping"
+            || (self.snapshot.ready_at.is_some() && self.snapshot.actual_port.is_none())
+        {
+            return None;
+        }
+        if listeners
+            .get(&expected)
+            .is_some_and(|pids| active.probe.accepts(id, pids, managed))
+        {
+            self.snapshot.ready_at.get_or_insert_with(utc_now_iso);
+            self.snapshot.actual_port = None;
+            return None;
+        }
+        if self.snapshot.ready_at.is_some() {
+            return None;
+        }
+        // Only a port it logged and holds itself: a debugger or build daemon port says nothing.
+        let other = self.logged_endpoints.iter().find_map(|(port, _)| {
+            listeners
+                .get(port)?
+                .iter()
+                .any(|pid| managed.get(pid).is_some_and(|owner| owner == id))
+                .then_some(*port)
+        });
+        let Some(other) = other else {
+            self.other_port_since = None;
+            return None;
+        };
+        let (since, at) = self
+            .other_port_since
+            .get_or_insert_with(|| (Instant::now(), utc_now_iso()));
+        if since.elapsed() < OTHER_PORT_GRACE {
+            return None;
+        }
+        self.snapshot.ready_at = Some(at.clone());
+        self.snapshot.actual_port = Some(other);
+        Some((expected, other))
     }
 }
 pub struct ProcessManager {

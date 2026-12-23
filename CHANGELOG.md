@@ -1,5 +1,17 @@
 # 版本记录 · Changelog
 
+## 未发布
+
+- 修复预期端口与实际端口不一致时服务一直显示等待、整组启动 60 秒后中止的问题。服务在日志中写明的其他端口监听约 5 秒后，按实际端口视为就绪。
+- 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。
+- 预期端口输入框旁说明它的用途，它不会改变服务实际使用的端口。
+
+### English
+
+- Fixed services that kept waiting, and group starts that were aborted after 60 seconds, when the expected port did not match the actual one. A service is now treated as ready after listening for about 5 seconds on another port that it logged.
+- When the ports differ, the service page shows both and can set the expected port to the actual one.
+- The expected port field now explains what it is for. It does not change the port the service uses.
+
 ## 0.6.0 · 2026-12-23
 
 - Windows 可以在系统设置中开启本机 MCP，功能和权限与 macOS 相同。通信使用仅当前用户可访问的命名管道，不监听网络端口。

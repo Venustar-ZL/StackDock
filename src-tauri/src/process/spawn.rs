@@ -124,6 +124,7 @@ impl ProcessManager {
             entry.last_cpu_sample = None;
             entry.last_processes.clear();
             entry.logged_endpoints.clear();
+            entry.other_port_since = None;
             entry.snapshot = ServiceRuntimeSnapshot {
                 health: None,
                 service_id: service.id.clone(),
@@ -143,6 +144,7 @@ impl ProcessManager {
                 exit_code: None,
                 started_at: Some(utc_now_iso()),
                 ready_at: None,
+                actual_port: None,
                 detected_urls: Vec::new(),
                 detected_ports: Vec::new(),
                 resolved_jdk: prepared.resolved_jdk_label.clone(),

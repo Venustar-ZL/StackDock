@@ -358,6 +358,11 @@ impl ProcessManager {
 
             let port = target
                 .expected_port
+                .map(|port| match snap.actual_port {
+                    // Still a conflict when another process holds the expected port.
+                    Some(actual) if !listeners.contains_key(&port) => actual,
+                    _ => port,
+                })
                 .or_else(|| snap.detected_ports.first().copied());
             if let Some(port) = port {
                 let Some(pids) = listeners.get(&port) else {

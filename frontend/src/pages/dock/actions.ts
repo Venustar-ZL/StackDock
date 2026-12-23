@@ -108,6 +108,15 @@ export function dockActions({
     }
   }
 
+  async function handleUsePort(svc: Service, port: number) {
+    try {
+      await api.updateService(svc.id, { expected_port: port });
+      onToast(t('dockActions.portUpdated', { port }));
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t('config.saveFailed'), 'error');
+    }
+  }
+
   async function handleDeleteService(svc: Service) {
     try {
       await api.deleteService(svc.id);
@@ -165,6 +174,7 @@ export function dockActions({
     handleStartProject,
     handleStopProject,
     handleQuickSwitchJdk,
+    handleUsePort,
     handleDeleteService,
     handleOpenDir,
     handleExportLogs,

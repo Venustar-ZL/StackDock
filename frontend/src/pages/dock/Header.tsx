@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { openExternalUrl } from '../../api';
 import { Button, ServiceIconBadge, Tag } from '../../components/UiPrimitives';
-import { isPending } from '../../utils/launch';
+import { isPending, mismatchedPort } from '../../utils/launch';
 import { canBuild, formatMemoryMb, formatUptime, phaseLabel, statusLabel } from './labels';
 import { JdkQuickMenu } from './JdkQuickMenu';
 import { BuildActionMenu } from './BuildActionMenu';
@@ -34,6 +34,7 @@ export function Header(props: DockState) {
     handleRestart,
     handleBuildAction,
     handleQuickSwitchJdk,
+    handleUsePort,
     activeUrls,
     phaseOf,
     nowMs,
@@ -42,6 +43,7 @@ export function Header(props: DockState) {
   const branch = serviceBranch(selectedService.id, selectedSnap, branches);
   const phase = phaseOf(selectedService);
   const memory = formatMemoryMb(selectedSnap?.memory_mb);
+  const otherPort = mismatchedPort(selectedService, selectedSnap);
   // A service that never logs its address still has one once its expected port is open.
   const url =
     activeUrls[0] ??
@@ -81,7 +83,10 @@ export function Header(props: DockState) {
                     }
                   >
                     {phase && phase.kind !== 'ready'
-                      ? phaseLabel(phase)
+                      ? phaseLabel(
+                          // The address below already shows the other port.
+                          phase.kind === 'waiting' ? { ...phase, other: null } : phase,
+                        )
                       : statusLabel(selectedSnap?.status ?? 'stopped')}
                   </Tag>
                 </span>
@@ -205,6 +210,27 @@ export function Header(props: DockState) {
             <ServiceMore key={selectedService.id} {...props} />
           </div>
         </div>
+
+        {otherPort && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-lg bg-[var(--ds-warn-soft)] px-3.5 py-2 text-xs text-[var(--ds-warn-text)]">
+            <div className="flex min-w-0 items-center gap-2 font-medium">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {t('header.portMismatch', {
+                  actual: otherPort,
+                  expected: selectedService.expected_port ?? '',
+                })}
+              </span>
+            </div>
+            <Button
+              size="xs"
+              variant="accent"
+              onClick={() => handleUsePort(selectedService, otherPort)}
+            >
+              {t('header.usePort', { port: otherPort })}
+            </Button>
+          </div>
+        )}
 
         {/* Live JAR / Dependency / Multi-module Source Staleness Alert */}
         {isSelectedRunning && selectedSnap?.stale_reason && (

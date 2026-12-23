@@ -657,3 +657,157 @@ async fn log_pattern_probe_waits_for_ansi_line_and_ignores_previous_run() {
         "restarted service must not reuse old run log match; got {second_timeout:?}"
     );
 }
+
+/// Listens on a port of its own choosing, and on the port given to it once told to.
+const ELSEWHERE_JS: &str = r#"
+    const fs = require('node:fs');
+    const http = require('node:http');
+    const [expected, foreign] = process.argv.slice(2);
+    console.log(`proxy http://localhost:${foreign}/api`);
+    if (fs.existsSync('silent')) setInterval(() => {}, 1000);
+    else {
+        const own = http.createServer().listen(0, '127.0.0.1', () =>
+            console.log(`ready http://localhost:${own.address().port}/`));
+        const timer = setInterval(() => {
+            if (!fs.existsSync('open')) return;
+            clearInterval(timer);
+            http.createServer().listen(+expected, '127.0.0.1');
+        }, 20);
+    }
+"#;
+
+/// Refreshes the ports like the app's own timer until `done` or the time is up.
+async fn refresh_until(pm: &Arc<ProcessManager>, secs: u64, done: impl Fn() -> bool) -> bool {
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(secs) {
+        pm.refresh_detected_endpoints();
+        if done() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    false
+}
+
+#[tokio::test]
+async fn a_service_on_another_port_is_ready_after_a_grace_period() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().into());
+    fs::write(tmp.path().join("s.cjs"), ELSEWHERE_JS).unwrap();
+    let foreign = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let foreign_port = foreign.local_addr().unwrap().port();
+    let expected = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let command = format!("node s.cjs {expected} {foreign_port}");
+    let web = test_service(&db, tmp.path(), "custom", &command, "");
+    db.update_service(
+        &web.id,
+        serde_json::from_value(json!({ "expected_port": expected })).unwrap(),
+    )
+    .unwrap();
+    pm.start_service(&db, &secrets, &web.id).await.unwrap();
+    let snap = || pm.get_snapshot(&web.id);
+
+    let own = |ports: &[u16]| ports.first().is_some_and(|p| *p != foreign_port);
+    let listening = refresh_until(&pm, 20, || own(&snap().detected_ports)).await;
+    let early = snap();
+    let settled = refresh_until(&pm, 15, || snap().ready_at.is_some()).await;
+    let ready = snap();
+    let warned = pm.get_logs(&web.id, None).iter().any(|l| {
+        l.stream == "system" && l.text.contains(&expected.to_string()) && l.text.contains('⚠')
+    });
+
+    // Another process on the expected port stays a conflict for the services that depend on it.
+    let taken = std::net::TcpListener::bind(("127.0.0.1", expected)).unwrap();
+    let gen = pm.bump_project_batch_gen(&web.project_id);
+    let target = [(web.id.clone(), "web".to_string(), Some(expected), false)];
+    let conflict = pm
+        .wait_for_tier_ports_ready(&web.project_id, gen, &target, Duration::from_secs(2))
+        .await;
+    drop(taken);
+
+    fs::write(tmp.path().join("open"), "").unwrap();
+    let reverted = refresh_until(&pm, 10, || snap().actual_port.is_none()).await;
+    let late = snap();
+    pm.stop_all_blocking();
+
+    assert!(listening && early.ready_at.is_none() && early.actual_port.is_none());
+    assert!(settled && warned);
+    assert_eq!(ready.actual_port, early.detected_ports.first().copied());
+    assert!(matches!(conflict, TierWaitOutcome::Conflict(_)));
+    assert!(reverted && late.ready_at == ready.ready_at);
+}
+
+#[tokio::test]
+async fn ordered_start_continues_when_a_service_uses_another_port() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().into());
+    fs::write(tmp.path().join("s.cjs"), ELSEWHERE_JS).unwrap();
+    let expected = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let command = format!("node s.cjs {expected} 9");
+    let backend = test_service(&db, tmp.path(), "custom", &command, "");
+    db.update_service(
+        &backend.id,
+        serde_json::from_value(json!({ "expected_port": expected, "auto_start_order": 1 }))
+            .unwrap(),
+    )
+    .unwrap();
+    let web = add_sibling(&db, &backend, "web");
+    db.update_service(
+        &web.id,
+        serde_json::from_value(json!({ "auto_start_order": 2 })).unwrap(),
+    )
+    .unwrap();
+    let ticker = tokio::spawn({
+        let pm = pm.clone();
+        async move { refresh_until(&pm, 60, || false).await }
+    });
+    let result = pm
+        .start_project(&db, &secrets, &backend.project_id, Some(true))
+        .await;
+    let status = pm.get_snapshot(&web.id).status;
+    ticker.abort();
+    pm.stop_all_blocking();
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(status, "running");
+}
+
+/// A proxy target it only logs is not a port of its own.
+#[tokio::test]
+async fn a_logged_port_of_another_process_does_not_make_a_service_ready() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().into());
+    fs::write(tmp.path().join("s.cjs"), ELSEWHERE_JS).unwrap();
+    fs::write(tmp.path().join("silent"), "").unwrap();
+    let foreign = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let foreign_port = foreign.local_addr().unwrap().port();
+    let command = format!("node s.cjs 9 {foreign_port}");
+    let web = test_service(&db, tmp.path(), "custom", &command, "");
+    db.update_service(
+        &web.id,
+        serde_json::from_value(json!({ "expected_port": 9 })).unwrap(),
+    )
+    .unwrap();
+    pm.start_service(&db, &secrets, &web.id).await.unwrap();
+    let logged = refresh_until(&pm, 20, || {
+        pm.get_snapshot(&web.id).detected_ports == [foreign_port]
+    })
+    .await;
+    let wait = OTHER_PORT_GRACE.as_secs() + 2;
+    let ready = refresh_until(&pm, wait, || pm.get_snapshot(&web.id).ready_at.is_some()).await;
+    pm.stop_all_blocking();
+    assert!(logged && !ready);
+}
