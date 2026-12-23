@@ -104,6 +104,8 @@
 }
 
 @container detail (width < 660px) {
+  /* Without an address nothing is left in front of the branch. */
+  .service-branch-dot,
   .service-uptime {
     display: none;
   }

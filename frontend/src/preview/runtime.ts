@@ -34,6 +34,8 @@ const PREVIEW_BRANCHES = [
   'fix/order-timeout',
   'chore/upgrade-spring',
 ];
+// Whether the process holding port 8080 was ended before a launch.
+let portFreed = false;
 const switched = new Map<string, string>();
 const previewBranch = (service: Service) =>
   // The Node service has moved on, to show a branch switched after launch.
@@ -247,6 +249,38 @@ export const runtime: PreviewHandlers = {
     return list;
   },
   kill_port_process() {
+    return undefined;
+  },
+  find_port_conflicts({ args }) {
+    const ids = args?.serviceIds as string[] | null;
+    return previewState.services
+      .filter((s) => s.project_id === args?.projectId && (!ids || ids.includes(s.id)))
+      .filter((s) => s.expected_port === 8080 && !portFreed)
+      .filter((s) => previewState.snapshots.get(s.id)?.status !== 'running')
+      .map((s) => ({
+        service_id: s.id,
+        service_name: s.name,
+        port: 8080,
+        holders: [
+          {
+            port: 8080,
+            protocol: 'TCP',
+            local_addr: '0.0.0.0',
+            pid: 19420,
+            process_name: 'java.exe',
+            executable_path: 'C:\\Users\\dev\\.jdks\\temurin-21.0.5\\bin\\java.exe',
+            managed_service_id: null,
+            managed_service_name: null,
+            expected_by_services: [s.name],
+            is_self: false,
+            can_end: true,
+          },
+        ],
+      }));
+  },
+  async release_ports() {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    portFreed = true;
     return undefined;
   },
 };

@@ -131,7 +131,11 @@ export function Header(props: DockState) {
                 )}
                 {branch && (
                   <>
-                    <span className="service-branch-dot shrink-0">·</span>
+                    <span
+                      className={`shrink-0 ${isSelectedRunning && !url ? 'service-branch-dot' : ''}`}
+                    >
+                      ·
+                    </span>
                     <BranchMenu
                       key={selectedService.id}
                       service={selectedService}

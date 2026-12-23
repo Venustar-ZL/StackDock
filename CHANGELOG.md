@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 启动服务、项目或启动集合前检查预期端口。端口被占用时显示占用的进程，可以结束它再启动、仍然启动或取消。Docker 和系统进程不提供结束选项。
 - 点击服务页的分支名可以切换本地分支。有未提交的修改时不切换，也不会自动暂存或丢弃修改。
 - 切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。
 - 窗口较窄时，服务页顶部优先显示访问地址和分支名。
@@ -11,6 +12,7 @@
 
 ### English
 
+- StackDock checks the expected ports before starting a service, project or launch set. If a port is taken, it shows the process holding it, and you can end that process first, start anyway or cancel. Docker and system processes are never offered for ending.
 - Click the branch on the service page to switch to another local branch. StackDock refuses while there are uncommitted changes and never stashes or discards them.
 - Before switching, StackDock lists the services running from the same repository and can restart them afterwards.
 - In a narrow window, the top of the service page now keeps the address and the branch visible.

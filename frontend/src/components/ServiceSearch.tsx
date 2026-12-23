@@ -7,6 +7,7 @@ import { statusLabel } from '../pages/dock/labels';
 import { isUp } from '../utils/launch';
 import { MOD_KEY } from '../utils/platform';
 import { searchServices, searchSets, type LaunchSet } from '../utils/workflows';
+import { portsReady } from './PortGuard';
 import { Kbd, ServiceIconBadge } from './UiPrimitives';
 
 type Hit =
@@ -88,20 +89,23 @@ export function ServiceSearch({
   async function act(hit: Hit, restart: boolean) {
     if (busy) return;
     let run: () => Promise<unknown>;
+    let ready = () => Promise.resolve(true);
     if (hit.kind === 'service') {
-      const { id } = hit.service;
+      const { id, project_id } = hit.service;
       if (snapshots[id]?.status === 'stopping') return;
       const up = isUp(snapshots[id]);
       run = () =>
         restart ? api.restartService(id) : up ? api.stopService(id) : api.startService(id);
+      if (restart || !up) ready = () => portsReady(project_id, [id]);
     } else {
       const { project, name, ids } = hit.set;
       const up = ids.length > 0 && ids.every((id) => isUp(snapshots[id]));
       run = () => api.runSet(project, name, restart ? 'restart' : up ? 'stop' : 'start');
+      if (restart || !up) ready = () => portsReady(project, ids);
     }
     setBusy(hit.key);
     try {
-      await run();
+      if (await ready()) await run();
     } catch (err) {
       toast(err instanceof Error ? err.message : t('common.startFailed'), 'error');
     } finally {

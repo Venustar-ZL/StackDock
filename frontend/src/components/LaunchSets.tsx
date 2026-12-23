@@ -1,5 +1,6 @@
 import React from 'react';
 import { api, type Service } from '../api';
+import { portsReady } from './PortGuard';
 import { Button, ConfirmDeleteButton, inputClass } from './UiPrimitives';
 import { toggle } from '../utils/workflows';
 import { useI18n } from '../i18n';
@@ -48,6 +49,7 @@ export function Sets({ services, project, toast, flow, save, snapshots, openLogs
   async function run(key: string, action: string) {
     setPending(true);
     try {
+      if (action !== 'stop' && !(await portsReady(project, flow.sets[key]))) return;
       await api.runSet(project, key, action);
       toast(t('sets.executed', { name: key }));
     } catch (e) {

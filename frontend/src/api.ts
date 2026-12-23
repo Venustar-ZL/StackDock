@@ -12,6 +12,7 @@ import type {
   LogEntry,
   BranchChoices,
   Overview,
+  PortConflict,
   PortEntry,
   Project,
   ProjectCreateIn,
@@ -173,6 +174,10 @@ export const api = {
   // Port Radar
   scanListeningPorts: () => call<PortEntry[]>('scan_listening_ports'),
   killPortProcess: (pid: number) => call<void>('kill_port_process', { pid }),
+  findPortConflicts: (projectId: string, serviceIds: string[] | null) =>
+    call<PortConflict[]>('find_port_conflicts', { projectId, serviceIds }),
+  releasePorts: (targets: { port: number; pid: number }[]) =>
+    call<void>('release_ports', { targets }),
 
   // Toolchains
   listToolchains: (kind?: ToolchainKind) =>

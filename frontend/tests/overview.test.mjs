@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unexpectedConflicts } from '../src/utils/ports.ts';
+import { canFreePorts, portTargets, unexpectedConflicts } from '../src/utils/ports.ts';
 import { searchSets } from '../src/utils/workflows.ts';
 
 test('only ports taken from a service that needs its own process are reported', () => {
@@ -34,4 +34,20 @@ test('launch sets are found by name, project and kind', () => {
   assert.deepEqual(names('mall 订单'), ['订单联调']);
   assert.deepEqual(names('launch set plat'), ['smoke']);
   assert.deepEqual(names(''), ['订单联调', 'smoke']);
+});
+
+test('只有全部占用进程都能结束时才提供结束并启动，每个进程只结束一次', () => {
+  const holder = (pid, can_end = true) => ({ pid, can_end });
+  const free = [
+    { port: 8080, holders: [holder(1), holder(2)] },
+    { port: 8080, holders: [holder(1)] },
+    { port: 9000, holders: [holder(1)] },
+  ];
+  assert.equal(canFreePorts(free), true);
+  assert.deepEqual(portTargets(free), [
+    { port: 8080, pid: 1 },
+    { port: 8080, pid: 2 },
+    { port: 9000, pid: 1 },
+  ]);
+  assert.equal(canFreePorts([...free, { port: 3306, holders: [holder(4, false)] }]), false);
 });

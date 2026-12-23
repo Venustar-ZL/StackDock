@@ -3,6 +3,7 @@ import { mergeRefreshedSnapshots, type RefreshScheduler } from './utils/refreshS
 import { useServiceLogs } from './hooks/useServiceLogs';
 import { useRailCompact } from './components/NavigationRail';
 import { leaveConfig } from './pages/dock/ConfigGuard';
+import { PortGuard } from './components/PortGuard';
 import React from 'react';
 import { ArrowDownToLine, Search, Layers, FolderPlus } from 'lucide-react';
 import {
@@ -533,6 +534,7 @@ export function App() {
       {/* Compact responsive bottom navigation rail (< 768px) */}
       <MobileNav tab={tab} onSelectTab={setTab} />
 
+      <PortGuard />
       <React.Suspense fallback={null}>
         {updateStatus.update && (updateOpen || updateStatus.phase !== 'idle') && (
           <UpdateDialog status={updateStatus} runningCount={runningCount} onClose={closeUpdate} />

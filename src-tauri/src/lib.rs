@@ -389,6 +389,8 @@ pub fn run() {
             commands::get_service_monitor,
             commands::scan_listening_ports,
             commands::kill_port_process,
+            commands::find_port_conflicts,
+            commands::release_ports,
             commands::list_toolchains,
             commands::detect_toolchains,
             commands::upsert_toolchain,

@@ -469,6 +469,18 @@ export const en: Record<MessageKey, string> = {
   'row.removeModule': 'Remove Module',
 
   // Dock Header, Menus & Actions
+  'portGuard.title': 'Port {port} is already in use',
+  'portGuard.titleMany': 'The ports of {count} services are already in use',
+  'portGuard.process': '{name} (PID {pid})',
+  'portGuard.managed': 'StackDock service "{name}" (PID {pid})',
+  'portGuard.hint':
+    'You can end the process holding the port first; anything it has not saved is lost. If you start anyway, the service may fail or use another port.',
+  'portGuard.hintLocked':
+    'The program holding the port cannot be ended here; close it from its own window. If you start anyway, the service may fail or use another port.',
+  'portGuard.takenAgain': 'The port was taken again. Something may be restarting that process.',
+  'portGuard.startAnyway': 'Start anyway',
+  'portGuard.free': 'End it and start',
+  'portGuard.freeing': 'Ending…',
   'branch.current': 'Current Git branch: {name}',
   'branch.startedFrom': 'Started from Git branch: {name}',
   'branch.switchTitle': 'Switch local branch',

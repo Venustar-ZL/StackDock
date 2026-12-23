@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronRight, ListChecks, Play } from 'lucide-react';
 import { api, type LaunchPlan } from '../api';
 import { useI18n } from '../i18n';
+import { portsReady } from './PortGuard';
 import { Button, Tag, selectClass } from './UiPrimitives';
 import type { SectionProps } from './Workflows';
 
@@ -54,6 +55,7 @@ function Plan({ scope, project, services, snapshots, flow, jump, toast }: Sectio
   async function start() {
     setPending('starting');
     try {
+      if (!(await portsReady(project, scope ? flow.sets[scope] : null))) return;
       if (scope) await api.runSet(project, scope, 'start');
       else await api.startProject(project);
       toast(t('plan.submitted'));

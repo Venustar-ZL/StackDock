@@ -467,6 +467,18 @@ export const zhCN = {
   'row.removeModule': '移除此模块',
 
   // Dock Header, Menus & Actions
+  'portGuard.title': '端口 {port} 已被占用',
+  'portGuard.titleMany': '{count} 个服务的端口已被占用',
+  'portGuard.process': '{name}（PID {pid}）',
+  'portGuard.managed': 'StackDock 服务「{name}」（PID {pid}）',
+  'portGuard.hint':
+    '可以先结束占用端口的进程再启动，它没有保存的数据会丢失。选择仍然启动时，服务可能启动失败或改用其他端口。',
+  'portGuard.hintLocked':
+    '占用端口的程序不能在这里结束，请在它自己的界面里关闭。选择仍然启动时，服务可能启动失败或改用其他端口。',
+  'portGuard.takenAgain': '端口又被占用了，可能有程序在自动重启这个进程。',
+  'portGuard.startAnyway': '仍然启动',
+  'portGuard.free': '结束占用并启动',
+  'portGuard.freeing': '正在结束…',
   'branch.current': '当前 Git 分支：{name}',
   'branch.startedFrom': '启动时的 Git 分支：{name}',
   'branch.switchTitle': '切换本地分支',

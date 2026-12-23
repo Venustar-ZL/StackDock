@@ -490,6 +490,18 @@ export interface PortEntry {
   is_self: boolean;
 }
 
+export interface PortHolder extends PortEntry {
+  can_end: boolean;
+}
+
+/** A service about to start whose expected port another process is listening on. */
+export interface PortConflict {
+  service_id: string;
+  service_name: string;
+  port: number;
+  holders: PortHolder[];
+}
+
 export interface ServiceOrderItem {
   service_id: string;
   auto_start_order: number;

@@ -10,6 +10,7 @@ import {
 } from '../../api';
 import { buildDefaultLogFileName } from './labels';
 import { leaveConfig } from './ConfigGuard';
+import { portsReady } from '../../components/PortGuard';
 import { t } from '../../i18n';
 
 export function dockActions({
@@ -28,8 +29,14 @@ export function dockActions({
   showLogs: () => void;
 }) {
   /** Launching the open service shows its log; any other one leaves the view alone. */
-  function launch(svc: Service, run: () => Promise<unknown>, failed: () => string) {
+  function launch(
+    svc: Service,
+    run: () => Promise<unknown>,
+    failed: () => string,
+    starts = true,
+  ) {
     const start = async () => {
+      if (starts && !(await portsReady(svc.project_id, [svc.id]))) return;
       try {
         await run();
       } catch (err) {
@@ -72,10 +79,12 @@ export function dockActions({
       svc,
       () => api.runServiceBuildAction(svc.id, action),
       () => t('dockActions.buildFailed'),
+      action.endsWith('start'),
     );
   }
 
   async function handleStartProject(project: Project) {
+    if (!(await portsReady(project.id, null))) return;
     try {
       await api.startProject(project.id);
       onToast(

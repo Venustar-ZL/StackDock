@@ -629,6 +629,40 @@ pub fn scan_listening_ports(
     Ok(entries)
 }
 
+/// Programs that hold ports for others, or belong to the system. Ending one to free a port would
+/// take down every container or a part of the desktop.
+const SHARED_PROCESSES: [&str; 18] = [
+    "com.docker.backend",
+    "com.docker.vpnkit",
+    "containerd",
+    "controlcenter",
+    "docker",
+    "docker-proxy",
+    "dockerd",
+    "gvproxy",
+    "launchd",
+    "limactl",
+    "orbstack helper",
+    "podman",
+    "rapportd",
+    "services",
+    "svchost",
+    "vpnkit",
+    "wslhost",
+    "wslrelay",
+];
+
+/// Whether StackDock may offer to end the process holding a port before a launch.
+pub fn can_end(entry: &PortEntry) -> bool {
+    if entry.managed_service_id.is_some() {
+        return true;
+    }
+    let name = entry.process_name.to_lowercase();
+    let name = name.strip_suffix(".exe").unwrap_or(&name);
+    // Without a path the process belongs to the system or another user.
+    !entry.is_self && !entry.executable_path.is_empty() && !SHARED_PROCESSES.contains(&name)
+}
+
 /// Safely terminates an unmanaged process by PID after enforcing system/self guards.
 pub fn kill_unmanaged_pid(pid: u32) -> AppResult<()> {
     #[cfg(windows)]
@@ -762,5 +796,38 @@ mod tests {
             },
         ]);
         assert_eq!(grouped.get(&8080), Some(&vec![4242, 9999]));
+    }
+
+    #[test]
+    fn shared_and_system_processes_are_never_offered_for_ending() {
+        let entry = |name: &str, path: &str| PortEntry {
+            port: 8080,
+            protocol: "TCP".into(),
+            local_addr: "0.0.0.0".into(),
+            pid: 4242,
+            process_name: name.into(),
+            executable_path: path.into(),
+            managed_service_id: None,
+            managed_service_name: None,
+            expected_by_services: vec![],
+            is_self: false,
+        };
+        assert!(can_end(&entry("java.exe", "C:\\jdk\\java.exe")));
+        assert!(can_end(&entry("node", "/usr/local/bin/node")));
+        for name in [
+            "com.docker.backend.exe",
+            "wslrelay.exe",
+            "svchost.exe",
+            "ControlCenter",
+        ] {
+            assert!(!can_end(&entry(name, "/x")), "{name}");
+        }
+        assert!(!can_end(&entry("System", "")));
+        let mut own = entry("stackdock.exe", "C:\\stackdock.exe");
+        own.is_self = true;
+        assert!(!can_end(&own));
+        let mut managed = entry("PID 4242", "");
+        managed.managed_service_id = Some("api".into());
+        assert!(can_end(&managed));
     }
 }
