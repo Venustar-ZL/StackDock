@@ -14,13 +14,14 @@ export function isUp(snap: ServiceRuntimeSnapshot | undefined): boolean {
   return snap?.status === 'running' || snap?.status === 'starting';
 }
 
-/** The port a running service opened instead of the one configured for it. */
-export function mismatchedPort(
+/** The port a running service opened instead of the configured one, or several to choose from. */
+export function otherPorts(
   service: Pick<Service, 'expected_port'>,
   snap: ServiceRuntimeSnapshot | undefined,
-): number | null {
-  const actual = isUp(snap) ? snap?.actual_port : null;
-  return actual && service.expected_port && actual !== service.expected_port ? actual : null;
+): number[] {
+  if (!snap || !isUp(snap) || !service.expected_port) return [];
+  const ports = snap.actual_port ? [snap.actual_port] : (snap.candidate_ports ?? []);
+  return ports.includes(service.expected_port) ? [] : ports;
 }
 
 /** What a service is doing on its way up, or null when there is nothing to tell. */

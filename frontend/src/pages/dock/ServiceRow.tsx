@@ -42,7 +42,8 @@ export function ServiceRow({
   const jdkInfo = isJava ? resolveJdkForDisplay(svc, project, jdks) : null;
   const runtime = chosenRuntime(svc, project, toolchains);
   const activePort = snap?.detected_ports?.[0];
-  const shownPort = activePort ?? svc.expected_port;
+  const shownPort =
+    activePort ?? (isRunning ? snap?.actual_port : null) ?? svc.expected_port;
   // Already shown on the project line unless this service differs from it.
   const branch = serviceBranch(svc.id, snap, branches);
   const ownBranch = branch && branch.name !== projectBranch ? branch : null;

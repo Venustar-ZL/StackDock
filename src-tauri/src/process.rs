@@ -118,8 +118,8 @@ struct ServiceRuntimeEntry {
     /// Local ports mentioned in the output, with the first URL seen for each. A service also logs
     /// addresses it only talks to (a proxy target, say), so these are candidates, not its own ports.
     logged_endpoints: Vec<(u16, String)>,
-    /// When this run was first seen listening on a port other than the expected one.
-    other_port_since: Option<(Instant, String)>,
+    /// The ports other than the expected one this run listens on, and since when.
+    other_ports: Option<(Vec<u16>, Instant, String)>,
 }
 
 impl ServiceRuntimeEntry {
@@ -137,7 +137,7 @@ impl ServiceRuntimeEntry {
             last_cpu_sample: None,
             last_processes: Vec::new(),
             logged_endpoints: Vec::new(),
-            other_port_since: None,
+            other_ports: None,
         }
     }
 
@@ -150,14 +150,15 @@ impl ServiceRuntimeEntry {
         Some((active.probe.port?, active.probe.clone()))
     }
 
-    /// Updates readiness from the port table. Returns the expected and the actual port when the
-    /// service has just been accepted on a port other than the expected one.
+    /// Updates readiness from the port table. When the service has just settled on other ports than
+    /// the expected one, returns that port and the others: one if it is accepted as the actual port,
+    /// several if the user has to choose.
     fn settle_port(
         &mut self,
         id: &str,
         listeners: &HashMap<u16, Vec<u32>>,
         managed: &HashMap<u32, String>,
-    ) -> Option<(u16, u16)> {
+    ) -> Option<(u16, Vec<u16>)> {
         let active = self.active.as_ref().filter(|a| !a.is_prebuild)?;
         let expected = active.probe.port?;
         if self.snapshot.status == "stopping"
@@ -171,32 +172,56 @@ impl ServiceRuntimeEntry {
         {
             self.snapshot.ready_at.get_or_insert_with(utc_now_iso);
             self.snapshot.actual_port = None;
+            self.snapshot.candidate_ports.clear();
             return None;
         }
         if self.snapshot.ready_at.is_some() {
             return None;
         }
-        // Only a port it logged and holds itself: a debugger or build daemon port says nothing.
-        let other = self.logged_endpoints.iter().find_map(|(port, _)| {
-            listeners
-                .get(port)?
-                .iter()
-                .any(|pid| managed.get(pid).is_some_and(|owner| owner == id))
-                .then_some(*port)
-        });
-        let Some(other) = other else {
-            self.other_port_since = None;
-            return None;
+        let own = |port: &u16| {
+            listeners.get(port).is_some_and(|pids| {
+                pids.iter()
+                    .any(|pid| managed.get(pid).is_some_and(|owner| owner == id))
+            })
         };
-        let (since, at) = self
-            .other_port_since
-            .get_or_insert_with(|| (Instant::now(), utc_now_iso()));
-        if since.elapsed() < OTHER_PORT_GRACE {
+        // The port table decides what it listens on; the log only helps to tell several apart.
+        let logged = self
+            .logged_endpoints
+            .iter()
+            .map(|(port, _)| *port)
+            .find(own);
+        let mut ports = match logged {
+            Some(port) => vec![port],
+            None => listeners
+                .keys()
+                .copied()
+                .filter(|port| active.probe.may_serve(*port) && own(port))
+                .collect(),
+        };
+        ports.sort_unstable();
+        if ports.is_empty() {
+            self.other_ports = None;
+            self.snapshot.candidate_ports.clear();
             return None;
         }
-        self.snapshot.ready_at = Some(at.clone());
-        self.snapshot.actual_port = Some(other);
-        Some((expected, other))
+        let (since, at) = match &self.other_ports {
+            Some((known, since, at)) if *known == ports => (*since, at.clone()),
+            _ => {
+                self.other_ports = Some((ports, Instant::now(), utc_now_iso()));
+                return None;
+            }
+        };
+        if since.elapsed() < OTHER_PORT_GRACE || self.snapshot.candidate_ports == ports {
+            return None;
+        }
+        if let [port] = ports[..] {
+            self.snapshot.ready_at = Some(at);
+            self.snapshot.actual_port = Some(port);
+            self.snapshot.candidate_ports.clear();
+        } else {
+            self.snapshot.candidate_ports = ports.clone();
+        }
+        Some((expected, ports))
     }
 }
 pub struct ProcessManager {

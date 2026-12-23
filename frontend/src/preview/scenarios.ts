@@ -29,6 +29,8 @@ const MODULES: Array<[string, ServiceKind, number | null]> = [
 export const FAILING_SERVICE = 'svc-many-4';
 /** Opens a port other than its expected one. */
 export const OTHER_PORT_SERVICE = 'svc-many-12';
+/** Opens two ports, neither of them the expected one, and logs none. */
+export const TWO_PORT_SERVICE = 'svc-many-13';
 
 export function applyScenario() {
   if (new URLSearchParams(window.location.search).get('scenario') !== 'many') return;

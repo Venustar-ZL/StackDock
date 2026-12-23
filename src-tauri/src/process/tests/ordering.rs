@@ -811,3 +811,102 @@ async fn a_logged_port_of_another_process_does_not_make_a_service_ready() {
     pm.stop_all_blocking();
     assert!(logged && !ready);
 }
+
+/// Free ports below the range the system assigns by itself, all different.
+fn low_ports<const N: usize>() -> [u16; N] {
+    static NEXT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+    let base = 20_000 + (std::process::id() % 20_000) as u16;
+    std::array::from_fn(|_| loop {
+        let port = base + NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            break port;
+        }
+    })
+}
+
+/// Listens on the given ports and on one assigned by the system, and logs none of them.
+const QUIET_JS: &str = r#"
+    console.log('started');
+    for (const port of [0, ...process.argv.slice(2)])
+        require('node:http').createServer().listen(+port, '127.0.0.1');
+"#;
+
+#[tokio::test]
+async fn an_unlogged_port_is_found_and_debug_ports_are_not_mistaken_for_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().into());
+    fs::write(tmp.path().join("q.cjs"), QUIET_JS).unwrap();
+    let [expected, actual, debug] = low_ports();
+    let command = format!("node --inspect=127.0.0.1:{debug} q.cjs {actual}");
+    let web = test_service(&db, tmp.path(), "custom", &command, "");
+    db.update_service(
+        &web.id,
+        serde_json::from_value(json!({ "expected_port": expected })).unwrap(),
+    )
+    .unwrap();
+    pm.start_service(&db, &secrets, &web.id).await.unwrap();
+    let ready = refresh_until(&pm, 25, || pm.get_snapshot(&web.id).ready_at.is_some()).await;
+    let inspecting = std::net::TcpStream::connect(("127.0.0.1", debug)).is_ok();
+    let snap = pm.get_snapshot(&web.id);
+    pm.stop_all_blocking();
+    assert!(ready && inspecting);
+    assert_eq!(snap.actual_port, Some(actual));
+    assert!(snap.detected_ports.is_empty() && snap.candidate_ports.is_empty());
+}
+
+#[tokio::test]
+async fn several_unlogged_ports_wait_for_a_choice() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().into());
+    fs::write(tmp.path().join("q.cjs"), QUIET_JS).unwrap();
+    let [expected, first, second] = low_ports();
+    let command = format!("node q.cjs {first} {second}");
+    let web = test_service(&db, tmp.path(), "custom", &command, "");
+    db.update_service(
+        &web.id,
+        serde_json::from_value(json!({ "expected_port": expected })).unwrap(),
+    )
+    .unwrap();
+    pm.start_service(&db, &secrets, &web.id).await.unwrap();
+    let snap = || pm.get_snapshot(&web.id);
+    let listed = refresh_until(&pm, 25, || !snap().candidate_ports.is_empty()).await;
+    pm.choose_port(&web.id, expected);
+    let waiting = snap();
+    let asked = pm
+        .get_logs(&web.id, None)
+        .iter()
+        .filter(|l| l.text.contains('⚠'))
+        .count();
+    pm.choose_port(&web.id, second);
+    pm.refresh_detected_endpoints();
+    let chosen = snap();
+    pm.stop_all_blocking();
+    assert!(listed && waiting.ready_at.is_none() && asked == 1);
+    assert_eq!(waiting.candidate_ports, [first, second]);
+    assert!(chosen.ready_at.is_some() && chosen.candidate_ports.is_empty());
+    assert_eq!(chosen.actual_port, Some(second));
+}
+
+#[test]
+fn debug_and_dynamic_ports_never_stand_for_the_service() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open_in_memory().unwrap();
+    let mut svc = test_service(
+        &db,
+        tmp.path(),
+        "java_jar",
+        "node --inspect-brk=9300 a.js",
+        "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:6006 \
+         -Dcom.sun.management.jmxremote.port=9010",
+    );
+    svc.env_json = json!({ "NODE_OPTIONS": "--inspect=127.0.0.1:9400" }).to_string();
+    let probe = health::Probe::new(&svc, &crate::workflow::Workflow::default());
+    for port in [5005, 6006, 9010, 9229, 9300, 9400, 50_000] {
+        assert!(!probe.may_serve(port), "{port}");
+    }
+    assert!(probe.may_serve(8080) && probe.may_serve(6007));
+}

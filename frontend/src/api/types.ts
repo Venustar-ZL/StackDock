@@ -334,6 +334,8 @@ export interface ServiceRuntimeSnapshot {
   ready_at?: string | null;
   /** The port this run opened instead of its expected one. */
   actual_port?: number | null;
+  /** Ports it listens on while none of them is known to be the actual one. */
+  candidate_ports?: number[];
   detected_urls: string[];
   detected_ports: number[];
   resolved_jdk: string | null;

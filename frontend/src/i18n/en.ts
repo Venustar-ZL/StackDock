@@ -479,6 +479,7 @@ export const en: Record<MessageKey, string> = {
   'header.restartLoadJar': 'Restart to Load JAR',
   'header.buildAndRestart': 'Build & Restart',
   'header.portMismatch': 'The service is listening on {actual}, not on the expected port {expected}',
+  'header.portChoice': 'The expected port {expected} is closed and the service listens on several ports. Choose its port',
   'header.usePort': 'Set expected port to {port}',
   'jdk.defaultPrefix': 'Default · {badge}',
   'jdk.globalPrefix': 'Global · {badge}',

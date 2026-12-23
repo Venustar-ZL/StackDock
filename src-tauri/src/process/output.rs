@@ -211,6 +211,25 @@ impl ProcessManager {
         })
     }
 
+    /// Accepts one of the ports a waiting service listens on as its own, for the current run.
+    pub fn choose_port(&self, service_id: &str, port: u16) {
+        let snap = {
+            let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
+            let Some(entry) = entries.get_mut(service_id) else {
+                return;
+            };
+            if entry.awaited_port().is_none() || !entry.snapshot.candidate_ports.contains(&port) {
+                return;
+            }
+            let since = entry.other_ports.as_ref().map(|(_, _, at)| at.clone());
+            entry.snapshot.ready_at = since.or_else(|| Some(utc_now_iso()));
+            entry.snapshot.actual_port = Some(port);
+            entry.snapshot.candidate_ports.clear();
+            entry.snapshot.clone()
+        };
+        self.emit_status(&snap);
+    }
+
     /// Reports the logged ports a service really listens on. If none is held by its own processes
     /// (the server may run elsewhere, e.g. in a container), a port held by a process that belongs
     /// to no managed service is accepted; one held by another managed service never is.
@@ -239,18 +258,18 @@ impl ProcessManager {
                 if entry.active.is_none() {
                     continue;
                 }
-                let before = (
-                    entry.snapshot.ready_at.is_some(),
-                    entry.snapshot.actual_port,
-                );
+                let state = |snap: &ServiceRuntimeSnapshot| {
+                    (
+                        snap.ready_at.is_some(),
+                        snap.actual_port,
+                        snap.candidate_ports.clone(),
+                    )
+                };
+                let before = state(&entry.snapshot);
                 if let Some(ports) = entry.settle_port(sid, &listeners, &managed) {
                     mismatches.push((sid.clone(), entry.last_run, ports));
                 }
-                let settled = before
-                    != (
-                        entry.snapshot.ready_at.is_some(),
-                        entry.snapshot.actual_port,
-                    );
+                let settled = before != state(&entry.snapshot);
                 if entry.logged_endpoints.is_empty() {
                     if settled {
                         changed.push(entry.snapshot.clone());
@@ -269,7 +288,8 @@ impl ProcessManager {
                         .collect()
                 };
                 let mut found = held_by(Some(sid));
-                if found.is_empty() {
+                // Its own port is known, so a logged address elsewhere is only one it talks to.
+                if found.is_empty() && entry.snapshot.actual_port.is_none() {
                     found = held_by(None);
                 }
                 let ports: Vec<u16> = found.iter().map(|(port, _)| *port).collect();
@@ -287,16 +307,24 @@ impl ProcessManager {
         for snap in &changed {
             self.emit_status(snap);
         }
-        for (sid, run, (expected, actual)) in mismatches {
-            self.append_output_inner(
-                &sid,
-                "system",
+        for (sid, run, (expected, ports)) in mismatches {
+            let list = ports
+                .iter()
+                .map(u16::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let text = if ports.len() == 1 {
                 crate::tf!(
-                    "⚠ 服务没有监听预期端口 {expected}，实际监听 {actual}，已按实际端口视为就绪。可在服务配置中修改预期端口",
-                    "⚠ The service is listening on {actual}, not on its expected port {expected}. It is treated as ready; correct the expected port in its configuration"
-                ),
-                Some(run),
-            );
+                    "⚠ 服务没有监听预期端口 {expected}，实际监听 {list}，已按实际端口视为就绪。可在服务配置中修改预期端口",
+                    "⚠ The service is listening on {list}, not on its expected port {expected}. It is treated as ready; correct the expected port in its configuration"
+                )
+            } else {
+                crate::tf!(
+                    "⚠ 服务没有监听预期端口 {expected}，正在监听 {list}。无法确定哪个是服务端口，请在服务页选择",
+                    "⚠ The service is not listening on its expected port {expected} but on {list}. Choose its port on the service page"
+                )
+            };
+            self.append_output_inner(&sid, "system", text, Some(run));
         }
     }
 }

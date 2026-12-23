@@ -116,12 +116,19 @@ export function ServiceOverviewTab({
     if (snapshot?.detected_urls && snapshot.detected_urls.length > 0) {
       return snapshot.detected_urls[0];
     }
-    if (service.expected_port) {
+    const port = (isRunning && snapshot?.actual_port) || service.expected_port;
+    if (port) {
       const ctx = arch?.context_path ?? '';
-      return `http://localhost:${service.expected_port}${ctx}`;
+      return `http://localhost:${port}${ctx}`;
     }
     return null;
-  }, [snapshot?.detected_urls, service.expected_port, arch?.context_path]);
+  }, [
+    snapshot?.detected_urls,
+    snapshot?.actual_port,
+    isRunning,
+    service.expected_port,
+    arch?.context_path,
+  ]);
 
   const entryDisplay = React.useMemo(() => {
     if (arch?.main_class && arch.main_class !== service.command) {

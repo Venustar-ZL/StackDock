@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { openExternalUrl } from '../../api';
 import { Button, ServiceIconBadge, Tag } from '../../components/UiPrimitives';
-import { isPending, mismatchedPort } from '../../utils/launch';
+import { isPending, otherPorts } from '../../utils/launch';
 import { canBuild, formatMemoryMb, formatUptime, phaseLabel, statusLabel } from './labels';
 import { JdkQuickMenu } from './JdkQuickMenu';
 import { BuildActionMenu } from './BuildActionMenu';
@@ -43,12 +43,12 @@ export function Header(props: DockState) {
   const branch = serviceBranch(selectedService.id, selectedSnap, branches);
   const phase = phaseOf(selectedService);
   const memory = formatMemoryMb(selectedSnap?.memory_mb);
-  const otherPort = mismatchedPort(selectedService, selectedSnap);
+  const ports = otherPorts(selectedService, selectedSnap);
   // A service that never logs its address still has one once its expected port is open.
   const url =
     activeUrls[0] ??
     (isSelectedRunning && selectedSnap?.ready_at && selectedService.expected_port
-      ? `http://localhost:${selectedService.expected_port}`
+      ? `http://localhost:${selectedSnap.actual_port ?? selectedService.expected_port}`
       : null);
   return (
     <>
@@ -211,24 +211,29 @@ export function Header(props: DockState) {
           </div>
         </div>
 
-        {otherPort && (
+        {ports.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-lg bg-[var(--ds-warn-soft)] px-3.5 py-2 text-xs text-[var(--ds-warn-text)]">
             <div className="flex min-w-0 items-center gap-2 font-medium">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {t('header.portMismatch', {
-                  actual: otherPort,
+                {t(ports.length > 1 ? 'header.portChoice' : 'header.portMismatch', {
+                  actual: ports.join(', '),
                   expected: selectedService.expected_port ?? '',
                 })}
               </span>
             </div>
-            <Button
-              size="xs"
-              variant="accent"
-              onClick={() => handleUsePort(selectedService, otherPort)}
-            >
-              {t('header.usePort', { port: otherPort })}
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {ports.map((port) => (
+                <Button
+                  key={port}
+                  size="xs"
+                  variant="accent"
+                  onClick={() => handleUsePort(selectedService, port)}
+                >
+                  {ports.length > 1 ? port : t('header.usePort', { port })}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
 

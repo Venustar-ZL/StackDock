@@ -267,6 +267,9 @@ pub struct ServiceRuntimeSnapshot {
     /// The port this run opened instead of its expected one, which counts as ready too.
     #[serde(default)]
     pub actual_port: Option<u16>,
+    /// Ports it listens on while the expected one stays closed and none stands out as the actual one.
+    #[serde(default)]
+    pub candidate_ports: Vec<u16>,
     pub detected_urls: Vec<String>,
     pub detected_ports: Vec<u16>,
     pub resolved_jdk: Option<String>,
@@ -292,6 +295,7 @@ impl ServiceRuntimeSnapshot {
             started_at: None,
             ready_at: None,
             actual_port: None,
+            candidate_ports: Vec::new(),
             detected_urls: Vec::new(),
             detected_ports: Vec::new(),
             resolved_jdk: None,

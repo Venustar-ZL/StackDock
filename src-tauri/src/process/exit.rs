@@ -61,6 +61,7 @@ impl ExitMonitor {
                 if continues {
                     entry.snapshot.ready_at = None;
                     entry.snapshot.actual_port = None;
+                    entry.snapshot.candidate_ports.clear();
                 }
                 let old_active = entry.active.take();
                 entry.snapshot.health = None;

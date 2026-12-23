@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchCount, launchPhase, mismatchedPort } from '../src/utils/launch.ts';
+import { launchCount, launchPhase, otherPorts } from '../src/utils/launch.ts';
 import { nextError } from '../src/pages/dock/layout.ts';
 import { failureLine } from '../src/utils/diagnostics.ts';
 import { pushToast } from '../src/app/useToasts.ts';
@@ -26,11 +26,14 @@ test('a service with an expected port is only ready once that port is open', () 
 test('a port mismatch is reported until the setting matches or the service stops', () => {
   const up = snap({ ready_at: at(6), actual_port: 5174 });
   assert.equal(phase({ ready_at: at(6), actual_port: 5174 }, 7).kind, 'ready');
-  assert.equal(mismatchedPort(web, up), 5174);
-  assert.equal(mismatchedPort({ expected_port: 5174 }, up), null);
-  assert.equal(mismatchedPort({ expected_port: null }, up), null);
-  assert.equal(mismatchedPort(web, { ...up, status: 'stopped' }), null);
-  assert.equal(mismatchedPort(web, snap({})), null);
+  assert.deepEqual(otherPorts(web, up), [5174]);
+  assert.deepEqual(otherPorts({ expected_port: 5174 }, up), []);
+  assert.deepEqual(otherPorts({ expected_port: null }, up), []);
+  assert.deepEqual(otherPorts(web, { ...up, status: 'stopped' }), []);
+  assert.deepEqual(otherPorts(web, snap({})), []);
+  const several = snap({ candidate_ports: [5174, 6174] });
+  assert.deepEqual(otherPorts(web, several), [5174, 6174]);
+  assert.deepEqual(otherPorts({ expected_port: 6174 }, several), []);
 });
 
 test('build, queue and failure states are told apart', () => {

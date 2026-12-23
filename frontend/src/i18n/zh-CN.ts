@@ -477,6 +477,7 @@ export const zhCN = {
   'header.restartLoadJar': '重启加载新包',
   'header.buildAndRestart': '编译并重启',
   'header.portMismatch': '服务实际监听 {actual}，与预期端口 {expected} 不一致',
+  'header.portChoice': '预期端口 {expected} 未打开，服务正在监听多个端口，请选择它的端口',
   'header.usePort': '把预期端口改为 {port}',
   'jdk.defaultPrefix': '默认 · {badge}',
   'jdk.globalPrefix': '全局 · {badge}',

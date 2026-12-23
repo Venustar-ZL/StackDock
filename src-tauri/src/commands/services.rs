@@ -51,6 +51,9 @@ pub fn update_service(
     input: ServiceUpdateIn,
 ) -> AppResult<Service> {
     let svc = state.db.update_service(&id, input)?;
+    if let Some(port) = svc.expected_port {
+        state.processes.choose_port(&svc.id, port);
+    }
     state.db.record_activity(
         "info",
         "service",

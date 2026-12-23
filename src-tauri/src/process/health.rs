@@ -35,6 +35,31 @@ pub(super) struct Probe {
     pub(super) port: Option<u16>,
     path: Option<String>,
     external: bool,
+    /// Ports for debuggers and tools, which say nothing about the service itself.
+    tool_ports: Vec<u16>,
+}
+
+/// Defaults of the JVM and Node.js debuggers, LiveReload and the Vite HMR socket.
+const TOOL_PORTS: [u16; 4] = [5005, 9229, 35729, 24678];
+/// Where Windows and macOS assign ports nobody asked for, as build daemons get.
+const DYNAMIC_PORTS_START: u16 = 49152;
+
+fn tool_ports(service: &Service) -> Vec<u16> {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(
+            r"(?:jdwp\S*?address=|--inspect(?:-brk|-port|-wait)?=|jmxremote(?:\.rmi)?\.port=)(?:[^\s,:=]*:)?([0-9]{2,5})\b",
+        )
+        .unwrap()
+    });
+    let mut ports = TOOL_PORTS.to_vec();
+    for text in [&service.command, &service.jvm_args, &service.env_json] {
+        ports.extend(
+            re.captures_iter(text)
+                .filter_map(|c| c[1].parse::<u16>().ok()),
+        );
+    }
+    ports
 }
 
 impl Probe {
@@ -47,7 +72,13 @@ impl Probe {
                 .map(|p| p.http_path.trim().to_owned())
                 .filter(|p| !p.is_empty()),
             external: flow.external.contains(&service.id),
+            tool_ports: tool_ports(service),
         }
+    }
+
+    /// Whether a port held by the service may be the one it serves on.
+    pub(super) fn may_serve(&self, port: u16) -> bool {
+        port < DYNAMIC_PORTS_START && !self.tool_ports.contains(&port)
     }
 
     /// Whether the listeners of a port count as the service `id`: its own processes or, when
@@ -278,6 +309,7 @@ mod tests {
                 port: Some(port),
                 path: None,
                 external: false,
+                tool_ports: Vec::new(),
             },
         };
         let timeout = Duration::from_millis(100);

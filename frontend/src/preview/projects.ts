@@ -209,6 +209,12 @@ export const projects: PreviewHandlers = {
     const s = previewState.services.find((x) => x.id === id);
     if (!s) throw new Error(t('preview.serviceNotFound'));
     Object.assign(s, input, { updated_at: now });
+    const snap = previewState.snapshots.get(id);
+    if (s.expected_port && snap?.candidate_ports?.includes(s.expected_port)) {
+      const chosen = { ...snap, ready_at: now, actual_port: s.expected_port, candidate_ports: [] };
+      previewState.snapshots.set(id, chosen);
+      emitPreview('service-status', chosen);
+    }
     emitPreview('state-changed');
     return { ...s };
   },

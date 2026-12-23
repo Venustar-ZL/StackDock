@@ -1,7 +1,7 @@
 import type { ServiceRuntimeSnapshot, PortEntry, ServiceOrderItem } from '../api';
 import { previewState, emitPreview, pushPreviewServiceLog } from './state';
 import type { PreviewHandlers } from './state';
-import { FAILING_SERVICE, OTHER_PORT_SERVICE } from './scenarios';
+import { FAILING_SERVICE, OTHER_PORT_SERVICE, TWO_PORT_SERVICE } from './scenarios';
 import { t } from '../i18n';
 const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
 
@@ -88,6 +88,8 @@ export const runtime: PreviewHandlers = {
               apply({ ready_at: new Date().toISOString(), actual_port: actual });
             }, 5000),
           );
+        } else if (port && id === TWO_PORT_SERVICE) {
+          apply({ candidate_ports: [port + 1, port + 1000] });
         } else if (port) {
           log('stdout', 'info', listeningLine(svc?.kind, port));
           apply({
