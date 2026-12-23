@@ -106,23 +106,21 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 - **架构概览与变更检测**：可视化展示多模块依赖拓扑、中间件（MySQL / Redis / Nacos / Kafka / LLM 等）与精简目录树；自动检测本模块及传递依赖模块的源码、构建文件或产物 JAR 变更并提示重启。
 - **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。
 - **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。
-- **本机 MCP（可选，v0.5.0 仅支持 macOS，Windows 从 v0.6.0 开始支持）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcp可选)。
+- **本机 MCP（可选，Windows 需 v0.6.0 或更高版本）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcp可选)。
 - **桌面级细节**：单实例防重复打开并自动唤起主窗口、支持开机自启与静默启动至托盘、可选后台原生系统通知、每天自动检查正式版更新（可关闭）、`Ctrl+K`（macOS 用 `⌘K`）查找并启停服务与启动集合、深色 / 浅色 / 跟随系统主题、未保存配置防丢保护、内置离线 Geist / Geist Mono 字体与自定义字体字号，并原生支持 **简体中文 / English / 跟随系统** 即时切换（覆盖界面、托盘菜单与后端诊断提示）。
 
 ---
 
 ## 下载与安装
 
-> 当前源码为 v0.6.0 候选版。下方下载链接仍指向 v0.5.0 正式版，其中不含应用内更新、托盘菜单启停服务、新图标，以及 Windows 本机 MCP。详见[版本记录](CHANGELOG.md)。
-
-从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.5.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/SHA256SUMS.txt)。
+从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.6.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt)。
 
 | 平台 | 文件 | 操作 |
 | --- | --- | --- |
-| macOS 11+ · Apple Silicon | [StackDock_0.5.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_aarch64.dmg) | 打开镜像，拖入「应用程序」。请先读[校验和首次打开指南](docs/MACOS.md) |
-| macOS 11+ · Intel | [StackDock_0.5.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64.dmg) | 同上 |
-| Windows 10/11 x64 · 便携版 | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/stackdock.exe) | 双击启动 |
-| Windows 10/11 x64 · 安装版 | [StackDock_0.5.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64-setup.exe) | 按简体中文或英文向导安装 |
+| macOS 11+ · Apple Silicon | [StackDock_0.6.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_aarch64.dmg) | 打开镜像，拖入「应用程序」。请先读[校验和首次打开指南](docs/MACOS.md) |
+| macOS 11+ · Intel | [StackDock_0.6.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64.dmg) | 同上 |
+| Windows 10/11 x64 · 便携版 | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/stackdock.exe) | 双击启动 |
+| Windows 10/11 x64 · 安装版 | [StackDock_0.6.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64-setup.exe) | 按简体中文或英文向导安装 |
 
 **macOS** 使用 ad hoc 签名，未经 Apple 公证，首次打开可能受 Gatekeeper 限制。请按「关于本机」显示的芯片选择镜像：M 系列选 `aarch64`，Intel 选 `x64`。
 
@@ -130,7 +128,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 
 ```powershell
 Get-FileHash .\stackdock.exe -Algorithm SHA256
-Get-FileHash .\StackDock_0.5.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\StackDock_0.6.0_x64-setup.exe -Algorithm SHA256
 ```
 
 ## 首次运行
@@ -146,8 +144,8 @@ Get-FileHash .\StackDock_0.5.0_x64-setup.exe -Algorithm SHA256
 
 ## 平台支持与项目边界
 
-- v0.5.0 提供 Windows 10/11 x64、macOS Apple Silicon 和 macOS Intel 安装包。macOS 最低系统版本设为 11.0，实机测试环境见[性能记录](docs/PERFORMANCE.md)。
-- v0.5.0 的 Mac 版只在 GitHub 的 Apple Silicon 和 Intel 机器上做过自动化测试，新界面尚未人工检查。Linux 尚未实机验证，本版未提供安装包。可在 [#1](https://github.com/Venustar-ZL/StackDock/issues/1) 反馈需求。
+- v0.6.0 提供 Windows 10/11 x64、macOS Apple Silicon 和 macOS Intel 安装包。macOS 最低系统版本设为 11.0，实机测试环境见[性能记录](docs/PERFORMANCE.md)。
+- v0.6.0 的 Mac 版在实机上做过基本试用，应用内更新只在 Windows 上实际升级验证过。Linux 尚未实机验证，本版未提供安装包。可在 [#1](https://github.com/Venustar-ZL/StackDock/issues/1) 反馈需求。
 - **明确非目标**：不做代码编辑器、Git 客户端、JVM 断点调试器，不做容器/K8s 编排，也不向业务仓库注入配置文件。
 - **已知限制**：
   - 带自定义 `doFirst` / `doLast` / `finalizedBy`、使用 Java 8 运行、声明 `mainModule` 或单命令启动多应用的 Gradle 任务仍回退由 Gradle 直接启动，停止时直接结束进程树。

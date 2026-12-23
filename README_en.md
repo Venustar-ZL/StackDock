@@ -106,23 +106,21 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 - **Architecture Overview & Staleness Detection**: Visualizes multi-module dependency graphs, detected middleware (MySQL / Redis / Nacos / Kafka / LLM, etc.), and a concise directory tree; flags running services when source files, build scripts, or JAR artifacts change across transitive dependencies.
 - **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
-- **Local MCP (optional; macOS only in v0.5.0, Windows from v0.6.0)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
+- **Local MCP (optional; Windows needs v0.6.0 or later)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
 - **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications, daily stable update checks (can be turned off), `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
 
 ---
 
 ## Download & Install
 
-> The source tree contains the v0.6.0 release candidate. Downloads below still point to the v0.5.0 stable release, which does not include in-app updates, service controls in the tray menu, the new icons, or local MCP on Windows. See the [changelog](CHANGELOG.md).
-
-Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.5.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/SHA256SUMS.txt).
+Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.6.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt).
 
 | Platform | File | Installation |
 | --- | --- | --- |
-| macOS 11+ · Apple Silicon | [StackDock_0.5.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_aarch64.dmg) | [Verify the download](docs/MACOS_en.md), open the image and drag StackDock into Applications |
-| macOS 11+ · Intel | [StackDock_0.5.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64.dmg) | Same as above |
-| Windows 10/11 x64 · Portable | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/stackdock.exe) | Double-click to launch |
-| Windows 10/11 x64 · Installer | [StackDock_0.5.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/StackDock_0.5.0_x64-setup.exe) | Follow the English or Simplified Chinese installation wizard |
+| macOS 11+ · Apple Silicon | [StackDock_0.6.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_aarch64.dmg) | [Verify the download](docs/MACOS_en.md), open the image and drag StackDock into Applications |
+| macOS 11+ · Intel | [StackDock_0.6.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64.dmg) | Same as above |
+| Windows 10/11 x64 · Portable | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/stackdock.exe) | Double-click to launch |
+| Windows 10/11 x64 · Installer | [StackDock_0.6.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64-setup.exe) | Follow the English or Simplified Chinese installation wizard |
 
 For **macOS**, check the chip in About This Mac: choose `aarch64` for Apple M-series chips or `x64` for Intel. Both images use ad hoc signing and have no Apple notarization. Gatekeeper may block the [first launch](docs/MACOS_en.md).
 
@@ -130,7 +128,7 @@ For **macOS**, check the chip in About This Mac: choose `aarch64` for Apple M-se
 
 ```powershell
 Get-FileHash .\stackdock.exe -Algorithm SHA256
-Get-FileHash .\StackDock_0.5.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\StackDock_0.6.0_x64-setup.exe -Algorithm SHA256
 ```
 
 ## First run
@@ -146,8 +144,8 @@ Get-FileHash .\StackDock_0.5.0_x64-setup.exe -Algorithm SHA256
 
 ## Platform Support & Scope
 
-- v0.5.0 ships Windows x64 builds for Windows 10/11 and macOS builds for Apple Silicon and Intel. The macOS deployment target is 11.0. See the [test environment](docs/PERFORMANCE.md).
-- The v0.5.0 Mac builds have only been through automated tests on GitHub Apple Silicon and Intel machines; the new interface has not been checked by hand. Linux remains unverified and has no installer in this release. Share feedback in [#1](https://github.com/Venustar-ZL/StackDock/issues/1).
+- v0.6.0 ships Windows x64 builds for Windows 10/11 and macOS builds for Apple Silicon and Intel. The macOS deployment target is 11.0. See the [test environment](docs/PERFORMANCE.md).
+- The v0.6.0 Mac build has had a basic hands-on check. In-app updates have only been verified with a real upgrade on Windows. Linux remains unverified and has no installer in this release. Share feedback in [#1](https://github.com/Venustar-ZL/StackDock/issues/1).
 - **Explicit Non-Goals**: StackDock is not a code editor, Git client, JVM debugger, or container/Kubernetes orchestrator, and never writes config files into user repos.
 - **Known Limitations**:
   - Gradle tasks with custom `doFirst` / `doLast` / `finalizedBy` hooks, Java 8 runtimes, `mainModule`, or multi-app commands fall back to running directly through Gradle and use the platform’s process cleanup mechanism on stop.

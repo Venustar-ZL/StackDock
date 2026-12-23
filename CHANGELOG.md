@@ -1,6 +1,6 @@
 # 版本记录 · Changelog
 
-## 0.6.0 · 候选版，尚未发布 · Release candidate, unreleased
+## 0.6.0 · 2026-12-23
 
 - Windows 可以在系统设置中开启本机 MCP，功能和权限与 macOS 相同。通信使用仅当前用户可访问的命名管道，不监听网络端口。
 - 关闭本机 MCP 时，立即断开正在等待结果的 AI 客户端。
@@ -19,7 +19,7 @@ v0.5.0 及更早版本没有应用内更新，请从发布页下载 v0.6.0 手�
 
 在 macOS 上，请先把 StackDock 拖入「应用程序」再使用应用内更新，直接从磁盘镜像运行时只能打开发布页。
 
-本版本面向 Windows x64、Apple Silicon Mac 和 Intel Mac。Mac 版的新图标、菜单栏菜单和应用内更新只经过自动化构建和启动测试，尚未在实机上人工检查。Windows 程序未签名。macOS 使用 ad hoc 签名，未经 Apple 公证，首次启动可能受 Gatekeeper 限制。
+本版本面向 Windows x64、Apple Silicon Mac 和 Intel Mac。Mac 版在实机上做过基本试用，应用内更新只在 Windows 上实际升级验证过。Windows 程序未签名。macOS 使用 ad hoc 签名，未经 Apple 公证，首次启动可能受 Gatekeeper 限制。
 
 ### English
 
@@ -40,7 +40,7 @@ v0.5.0 and earlier have no in-app updates, so download v0.6.0 from the release p
 
 On macOS, move StackDock to Applications before updating in the app. A copy running from the disk image can only open the release page.
 
-This release targets Windows x64, Apple Silicon Macs and Intel Macs. On macOS the new icons, the menu bar menu and in-app updates have only been through automated build and startup tests and have not been checked by hand. Windows builds are unsigned. The macOS build uses ad hoc signing without Apple notarization. Gatekeeper may block the first launch.
+This release targets Windows x64, Apple Silicon Macs and Intel Macs. The Mac build has had a basic hands-on check. In-app updates have only been verified with a real upgrade on Windows. Windows builds are unsigned. The macOS build uses ad hoc signing without Apple notarization. Gatekeeper may block the first launch.
 
 ## 0.5.0 · 2026-12-22
 
