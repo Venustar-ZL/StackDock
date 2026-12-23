@@ -107,7 +107,9 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 - **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
 - **Local MCP (optional; Windows needs v0.6.0 or later)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
-- **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications, daily stable update checks (can be turned off), `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
+- **Tray and menu bar menu**: Lists every service with its status. Start, stop, restart or open a service in the browser without opening the window.
+- **In-app updates**: Checks for a stable release once a day (can be turned off). After you confirm, installed copies download the update, verify its signature, install it and reopen. The portable build links to the release page. v0.5.0 and earlier need one manual upgrade.
+- **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications, `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
 
 ---
 
