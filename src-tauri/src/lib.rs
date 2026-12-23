@@ -374,6 +374,8 @@ pub fn run() {
             commands::stop_all_services,
             commands::get_runtime_snapshots,
             commands::list_git_branches,
+            commands::list_local_branches,
+            commands::switch_branch,
             commands::get_launch_progress,
             updates::check_update,
             updates::get_update_status,

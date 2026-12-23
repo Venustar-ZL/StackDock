@@ -104,7 +104,7 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 ### 4. High-Throughput Logs, Architecture Insights & Desktop Craft
 - **Virtualized Log Terminal**: Bounded per-service ring buffer (default 3,000 lines, configurable up to 20,000; 4 MiB text cap, 64 KiB single-line truncation), 50ms batched push, UTF-8 with GBK fallback to prevent garbled CJK output on Windows, full ANSI colors, `Ctrl+F` (`⌘F` on macOS) search & level filters, previous/next error navigation, aggregated multi-service logs with TraceId search, a separate log theme, clickable `localhost:PORT` links, and `.log` export.
 - **Architecture Overview & Staleness Detection**: Visualizes multi-module dependency graphs, detected middleware (MySQL / Redis / Nacos / Kafka / LLM, etc.), and a concise directory tree; flags running services when source files, build scripts, or JAR artifacts change across transitive dependencies.
-- **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
+- **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory. Click the branch on the service page to switch to another local branch and, if you like, restart the services running from that repository (versions after v0.6.0).
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
 - **Local MCP (optional; Windows needs v0.6.0 or later)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
 - **Tray and menu bar menu**: Lists every service with its status. Start, stop, restart or open a service in the browser without opening the window.
@@ -230,7 +230,7 @@ StackDock/
 │       ├── main.rs                 # Entrypoint (doubles as Windows Ctrl+C helper)
 │       ├── lib.rs                  # Single-instance, autostart, on-demand window & cleanup
 │       ├── commands/               # Tauri IPC commands, one file per feature area
-│       ├── git.rs                  # Reads the Git branch of a working directory
+│       ├── git.rs                  # Reads and switches the Git branch of a working directory
 │       ├── i18n.rs                 # Backend & system tray i18n (zh-CN / en / auto)
 │       ├── process/                # Process trees, orchestration, logs, telemetry, staleness & tests
 │       ├── workflow.rs             # Launch sets, topological dependencies & env profiles

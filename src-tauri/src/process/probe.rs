@@ -18,8 +18,25 @@ pub(crate) fn run(program: &Path, args: &[&str]) -> Option<String> {
 
 async fn execute(program: &Path, args: &[&str], timeout: Duration) -> Option<String> {
     let mut cmd = Command::new(program);
-    cmd.args(args)
-        .kill_on_drop(true)
+    cmd.args(args);
+    let done = run_hidden(cmd, Some(timeout), MAX_OUTPUT).await.ok()??;
+    if !done.status.success() {
+        return None;
+    }
+    let mut output = done.stdout;
+    output.push(b'\n');
+    output.extend(done.stderr);
+    Some(decode_output_bytes(&output))
+}
+
+/// Runs a short-lived command without a window or input and ends its whole process tree
+/// afterwards. `None` means it was stopped because the time was up.
+pub(crate) async fn run_hidden(
+    mut cmd: Command,
+    timeout: Option<Duration>,
+    max_output: u64,
+) -> std::io::Result<Option<std::process::Output>> {
+    cmd.kill_on_drop(true)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -27,28 +44,39 @@ async fn execute(program: &Path, args: &[&str], timeout: Duration) -> Option<Str
     cmd.creation_flags(platform::CREATE_NO_WINDOW | platform::CREATE_SUSPENDED);
     #[cfg(unix)]
     cmd.process_group(0);
-    let mut child = cmd.spawn().ok()?;
-    let tree = ProcessTreeHandle::create_and_assign(&child).ok()?;
-    let mut stdout = child.stdout.take()?.take(MAX_OUTPUT);
-    let mut stderr = child.stderr.take()?.take(MAX_OUTPUT);
-    let mut output = Vec::new();
-    let mut errors = Vec::new();
-    let result = tokio::time::timeout(timeout, async {
+    let mut child = cmd.spawn()?;
+    let tree = ProcessTreeHandle::create_and_assign(&child).map_err(std::io::Error::other)?;
+    let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+        return Err(std::io::Error::other("missing output pipes"));
+    };
+    let (mut stdout, mut stderr) = (stdout.take(max_output), stderr.take(max_output));
+    let (mut output, mut errors) = (Vec::new(), Vec::new());
+    let work = async {
         tokio::try_join!(
             child.wait(),
             stdout.read_to_end(&mut output),
             stderr.read_to_end(&mut errors)
         )
-    })
-    .await;
+    };
+    let result = match timeout {
+        Some(limit) => tokio::time::timeout(limit, work).await.ok(),
+        None => Some(work.await),
+    };
     tree.terminate_tree();
-    if !matches!(result,Ok(Ok((status,_,_))) if status.success()) {
-        let _ = child.wait().await;
-        return None;
+    match result {
+        Some(done) => {
+            let status = done?.0;
+            Ok(Some(std::process::Output {
+                status,
+                stdout: output,
+                stderr: errors,
+            }))
+        }
+        None => {
+            let _ = child.wait().await;
+            Ok(None)
+        }
     }
-    output.push(b'\n');
-    output.extend(errors);
-    Some(decode_output_bytes(&output))
 }
 
 #[cfg(test)]

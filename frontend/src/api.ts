@@ -10,6 +10,7 @@ import type {
   LaunchPlan,
   LaunchProgress,
   LogEntry,
+  BranchChoices,
   Overview,
   PortEntry,
   Project,
@@ -154,6 +155,10 @@ export const api = {
   stopAllServices: () => call<void>('stop_all_services'),
   getRuntimeSnapshots: () => call<ServiceRuntimeSnapshot[]>('get_runtime_snapshots'),
   listGitBranches: () => call<Record<string, string>>('list_git_branches'),
+  listLocalBranches: (serviceId: string) =>
+    call<BranchChoices>('list_local_branches', { serviceId }),
+  switchBranch: (serviceId: string, branch: string, restart: boolean) =>
+    call<void>('switch_branch', { serviceId, branch, restart }),
   getServiceLogs: (serviceId: string, limit?: number) =>
     call<LogEntry[]>('get_service_logs', { serviceId, limit }),
   watchLogs: (cursors: Record<string, number>) => call<void>('watch_logs', { cursors }),

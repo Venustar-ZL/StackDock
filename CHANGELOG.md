@@ -2,12 +2,18 @@
 
 ## 未发布
 
+- 点击服务页的分支名可以切换本地分支。有未提交的修改时不切换，也不会自动暂存或丢弃修改。
+- 切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。
+- 窗口较窄时，服务页顶部优先显示访问地址和分支名。
 - 修复预期端口与实际端口不一致时服务一直显示等待、整组启动 60 秒后中止的问题。StackDock 直接查询服务进程监听的端口，持续约 5 秒后按实际端口视为就绪，不要求日志写明端口。
 - 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。服务同时监听多个端口且无法判断时，可以直接选择。
 - 预期端口输入框旁说明它的用途，它不会改变服务实际使用的端口。
 
 ### English
 
+- Click the branch on the service page to switch to another local branch. StackDock refuses while there are uncommitted changes and never stashes or discards them.
+- Before switching, StackDock lists the services running from the same repository and can restart them afterwards.
+- In a narrow window, the top of the service page now keeps the address and the branch visible.
 - Fixed services that kept waiting, and group starts that were aborted after 60 seconds, when the expected port did not match the actual one. StackDock now looks up the ports the service's own processes listen on and treats it as ready after about 5 seconds on another port, whether or not the log mentions it.
 - When the ports differ, the service page shows both and can set the expected port to the actual one. If the service listens on several ports and none stands out, you can choose one there.
 - The expected port field now explains what it is for. It does not change the port the service uses.

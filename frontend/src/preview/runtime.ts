@@ -1,4 +1,4 @@
-import type { ServiceRuntimeSnapshot, PortEntry, ServiceOrderItem } from '../api';
+import type { Service, ServiceRuntimeSnapshot, PortEntry, ServiceOrderItem } from '../api';
 import { previewState, emitPreview, pushPreviewServiceLog } from './state';
 import type { PreviewHandlers } from './state';
 import { FAILING_SERVICE, OTHER_PORT_SERVICE, TWO_PORT_SERVICE } from './scenarios';
@@ -23,6 +23,26 @@ function listeningLine(kind: string | undefined, port: number): string {
   }
 }
 
+const PREVIEW_BRANCHES = [
+  'main',
+  'feature/checkout',
+  'develop',
+  'feature/payment-refactor-with-a-long-name',
+  'hotfix/login',
+  'release/2.4',
+  'release/2.3',
+  'fix/order-timeout',
+  'chore/upgrade-spring',
+];
+const switched = new Map<string, string>();
+const previewBranch = (service: Service) =>
+  // The Node service has moved on, to show a branch switched after launch.
+  switched.get(service.id) ?? (service.kind === 'node' ? 'feature/checkout' : 'main');
+const sameTree = (service: Service) =>
+  previewState.services.filter(
+    (s) => s.project_id === service.project_id && s.kind === service.kind,
+  );
+
 export const runtime: PreviewHandlers = {
   /** Plays a launch: optional build, first output, then the port opens or the service fails. */
   run_service_build_action({ args, now }) {
@@ -41,7 +61,7 @@ export const runtime: PreviewHandlers = {
       detected_urls: [],
       detected_ports: [],
       resolved_jdk: java ? 'JDK 21 (21.0.5)' : null,
-      git_branch: 'main',
+      git_branch: svc ? (switched.get(svc.id) ?? 'main') : 'main',
       is_prebuilding: build,
       memory_mb: null,
       cpu_percent: null,
@@ -142,10 +162,37 @@ export const runtime: PreviewHandlers = {
     return Array.from(previewState.snapshots.values());
   },
   list_git_branches() {
-    // The Node service has moved on, to show a branch switched after launch.
-    return Object.fromEntries(
-      previewState.services.map((s) => [s.id, s.kind === 'node' ? 'feature/checkout' : 'main']),
-    );
+    return Object.fromEntries(previewState.services.map((s) => [s.id, previewBranch(s)]));
+  },
+  list_local_branches({ args }) {
+    const service = previewState.services.find((s) => s.id === args?.serviceId);
+    if (!service) throw new Error(t('preview.serviceNotFound'));
+    const current = previewBranch(service);
+    return {
+      branches: PREVIEW_BRANCHES.map((name) => ({
+        name,
+        current: name === current,
+        elsewhere: name === 'hotfix/login',
+      })),
+      // A Java project with uncommitted work, to show why switching is refused.
+      changed_files: service.kind.startsWith('java_') ? 3 : 0,
+      running: sameTree(service)
+        .filter((s) => previewState.snapshots.get(s.id)?.status === 'running')
+        .map((s) => s.id),
+    };
+  },
+  async switch_branch({ args, previewCall }) {
+    const service = previewState.services.find((s) => s.id === args?.serviceId);
+    if (!service) throw new Error(t('preview.serviceNotFound'));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    for (const { id } of sameTree(service)) {
+      switched.set(id, args?.branch as string);
+      if (args?.restart && previewState.snapshots.get(id)?.status === 'running') {
+        await previewCall('run_service_build_action', { id, action: 'start' });
+      }
+    }
+    emitPreview('state-changed');
+    return undefined;
   },
   get_service_logs({ args }) {
     const sid = args?.serviceId as string;

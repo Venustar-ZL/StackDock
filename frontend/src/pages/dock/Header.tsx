@@ -14,7 +14,7 @@ import { isPending, otherPorts } from '../../utils/launch';
 import { canBuild, formatMemoryMb, formatUptime, phaseLabel, statusLabel } from './labels';
 import { JdkQuickMenu } from './JdkQuickMenu';
 import { BuildActionMenu } from './BuildActionMenu';
-import { BranchLabel } from './BranchLabel';
+import { BranchMenu } from './BranchMenu';
 import { serviceBranch } from '../../utils/branches';
 import { ServiceMore } from './ServiceMore';
 import { useI18n } from '../../i18n';
@@ -35,6 +35,8 @@ export function Header(props: DockState) {
     handleBuildAction,
     handleQuickSwitchJdk,
     handleUsePort,
+    handleSwitchBranch,
+    services,
     activeUrls,
     phaseOf,
     nowMs,
@@ -99,23 +101,23 @@ export function Header(props: DockState) {
                     title={url}
                     type="button"
                     onClick={() => openExternalUrl(url)}
-                    className="flex min-w-0 shrink-0 items-center gap-1 font-mono-code text-xs font-medium text-[var(--ds-accent-text)] [@media(hover:hover)]:hover:underline cursor-pointer"
+                    className="service-url flex min-w-0 items-center gap-1 font-mono-code text-xs font-medium text-[var(--ds-accent-text)] [@media(hover:hover)]:hover:underline cursor-pointer"
                   >
                     <span className="max-w-[220px] truncate">
-                      {url.replace(/^https?:\/\//, '')}
+                      {url.replace(/^https?:\/\/|\/$/g, '')}
                     </span>
                     <ExternalLink className="h-3 w-3 shrink-0" />
                   </button>
                 )}
                 {isSelectedRunning && selectedSnap?.started_at && (
                   <span
-                    className={`${url ? 'service-meta' : ''} shrink-0 tabular-nums font-mono-code text-2xs text-[var(--ds-fg-2)]`}
+                    className={`${url ? 'service-meta' : ''} service-uptime shrink-0 tabular-nums font-mono-code text-2xs text-[var(--ds-fg-2)]`}
                   >
                     {formatUptime(selectedSnap.started_at, nowMs)}
                   </span>
                 )}
                 {isSelectedRunning && memory && (
-                  <span className="service-meta shrink-0 tabular-nums font-mono-code text-2xs text-[var(--ds-fg-2)]">
+                  <span className="service-meta service-memory shrink-0 tabular-nums font-mono-code text-2xs text-[var(--ds-fg-2)]">
                     {memory}
                   </span>
                 )}
@@ -129,8 +131,15 @@ export function Header(props: DockState) {
                 )}
                 {branch && (
                   <>
-                    <span className="shrink-0">·</span>
-                    <BranchLabel branch={branch} running={isSelectedRunning} />
+                    <span className="service-branch-dot shrink-0">·</span>
+                    <BranchMenu
+                      key={selectedService.id}
+                      service={selectedService}
+                      services={services}
+                      branch={branch}
+                      running={isSelectedRunning}
+                      onSwitch={handleSwitchBranch}
+                    />
                   </>
                 )}
                 {/* While running, the address and uptime need the room. */}

@@ -117,6 +117,17 @@ export function dockActions({
     }
   }
 
+  async function handleSwitchBranch(svc: Service, branch: string, restart: boolean) {
+    try {
+      await api.switchBranch(svc.id, branch, restart);
+      onToast(t(restart ? 'branch.doneRestarting' : 'branch.done', { name: branch }));
+      return true;
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t('branch.failed'), 'error');
+      return false;
+    }
+  }
+
   async function handleDeleteService(svc: Service) {
     try {
       await api.deleteService(svc.id);
@@ -175,6 +186,7 @@ export function dockActions({
     handleStopProject,
     handleQuickSwitchJdk,
     handleUsePort,
+    handleSwitchBranch,
     handleDeleteService,
     handleOpenDir,
     handleExportLogs,

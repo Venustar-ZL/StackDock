@@ -91,6 +91,24 @@
   }
 }
 
+/* The address and the branch matter most; memory and uptime are also shown elsewhere. */
+.service-url {
+  flex: 0 1 auto;
+  min-width: 124px;
+}
+
+@container detail (width < 740px) {
+  .service-memory {
+    display: none;
+  }
+}
+
+@container detail (width < 660px) {
+  .service-uptime {
+    display: none;
+  }
+}
+
 .service-meta::before {
   content: '·';
   margin-right: 6px;

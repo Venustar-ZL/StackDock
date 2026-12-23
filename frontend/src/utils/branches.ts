@@ -1,4 +1,4 @@
-import type { ServiceRuntimeSnapshot } from '../api';
+import type { LocalBranch, ServiceRuntimeSnapshot } from '../api';
 
 /** Branch currently checked out in each service's working directory, by service id. */
 export type BranchMap = Record<string, string>;
@@ -26,6 +26,12 @@ export function serviceBranch(
 export function sharedBranch(ids: readonly string[], branches: BranchMap): string | null {
   const names = new Set(ids.flatMap((id) => branches[id] ?? []));
   return names.size === 1 ? [...names][0] : null;
+}
+
+/** Branches whose name contains every word of the query. */
+export function filterBranches(branches: LocalBranch[], query: string): LocalBranch[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return branches.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word)));
 }
 
 export function sameBranches(a: BranchMap, b: BranchMap): boolean {

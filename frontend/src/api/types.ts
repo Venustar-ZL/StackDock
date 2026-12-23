@@ -11,6 +11,21 @@ export type ServiceKind =
   | 'go'
   | 'custom';
 export type ServiceStatus = 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed';
+export interface LocalBranch {
+  name: string;
+  current: boolean;
+  /** Checked out in another worktree. */
+  elsewhere: boolean;
+}
+
+export interface BranchChoices {
+  branches: LocalBranch[];
+  /** Tracked files with uncommitted changes; a switch is refused while there are any. */
+  changed_files: number;
+  /** Services running from the same working tree. */
+  running: string[];
+}
+
 export type BuildAction =
   | 'prebuild'
   | 'clean'

@@ -317,6 +317,7 @@ export function useDockState({
 
   return {
     secrets,
+    services,
     snapshots,
     branches,
     batchByProject,

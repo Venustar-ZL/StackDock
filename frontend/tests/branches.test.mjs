@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sameBranches, serviceBranch, sharedBranch } from '../src/utils/branches.ts';
+import { filterBranches, sameBranches, serviceBranch, sharedBranch } from '../src/utils/branches.ts';
 
 const snap = (status, git_branch) => ({ status, git_branch });
 
@@ -35,4 +35,12 @@ test('分支没有变化时可以跳过界面更新', () => {
   assert.equal(sameBranches({ a: 'main' }, { a: 'dev' }), false);
   assert.equal(sameBranches({ a: 'main' }, { b: 'main' }), false);
   assert.equal(sameBranches({}, { a: 'main' }), false);
+});
+
+test('筛选分支时每个词都要匹配，不区分大小写', () => {
+  const list = ['main', 'feature/Pay-refund', 'feature/order'].map((name) => ({ name }));
+  const names = (query) => filterBranches(list, query).map((b) => b.name);
+  assert.deepEqual(names('  '), ['main', 'feature/Pay-refund', 'feature/order']);
+  assert.deepEqual(names('feat refund'), ['feature/Pay-refund']);
+  assert.deepEqual(names('nope'), []);
 });
