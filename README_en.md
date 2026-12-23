@@ -106,12 +106,14 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 - **Architecture Overview & Staleness Detection**: Visualizes multi-module dependency graphs, detected middleware (MySQL / Redis / Nacos / Kafka / LLM, etc.), and a concise directory tree; flags running services when source files, build scripts, or JAR artifacts change across transitive dependencies.
 - **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory.
 - **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely.
-- **Local MCP (optional; macOS only in v0.5.0, Windows from the next version)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
+- **Local MCP (optional; macOS only in v0.5.0, Windows from v0.6.0)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
 - **Desktop Polish**: Single-instance activation, launch at login & silent tray startup, optional background native notifications, daily stable update checks (can be turned off), `Ctrl+K` (`⌘K` on macOS) to find, start and stop services and launch sets, dark / light / system themes, unsaved config guard, bundled offline Geist / Geist Mono fonts with customizable font family & sizing, and built-in **English / 简体中文 / Follow System** instant switching across UI, system tray, and backend diagnostics.
 
 ---
 
 ## Download & Install
+
+> The source tree contains the v0.6.0 release candidate. Downloads below still point to the v0.5.0 stable release, which does not include in-app updates, service controls in the tray menu, the new icons, or local MCP on Windows. See the [changelog](CHANGELOG.md).
 
 Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.5.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.5.0/SHA256SUMS.txt).
 

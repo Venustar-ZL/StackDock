@@ -1,6 +1,6 @@
 # 版本记录 · Changelog
 
-## 未发布
+## 0.6.0 · 候选版，尚未发布 · Release candidate, unreleased
 
 - Windows 可以在系统设置中开启本机 MCP，功能和权限与 macOS 相同。通信使用仅当前用户可访问的命名管道，不监听网络端口。
 - 关闭本机 MCP 时，立即断开正在等待结果的 AI 客户端。
@@ -12,6 +12,14 @@
 - macOS 安装镜像不再带 ad hoc 签名，打开 DMG 时通常不会再被拦截。应用未经 Apple 公证，首次启动仍可能需要放行。
 - 每天自动检查一次正式版更新，有新版本时在顶栏和托盘菜单提示，可以在设置中关闭。
 - 安装版可以在应用内下载并安装更新，完成后自动重新打开。安装前会停止正在运行的服务，需要你确认。便携版仍从发布页下载。
+
+### 升级与限制
+
+v0.5.0 及更早版本没有应用内更新，请从发布页下载 v0.6.0 手动升级一次。升级前请完全退出应用并备份数据目录。备份可能含敏感配置，请妥善保管。已有的项目、服务和工具链设置保留不变。
+
+在 macOS 上，请先把 StackDock 拖入「应用程序」再使用应用内更新，直接从磁盘镜像运行时只能打开发布页。
+
+本版本面向 Windows x64、Apple Silicon Mac 和 Intel Mac。Mac 版的新图标、菜单栏菜单和应用内更新只经过自动化构建和启动测试，尚未在实机上人工检查。Windows 程序未签名。macOS 使用 ad hoc 签名，未经 Apple 公证，首次启动可能受 Gatekeeper 限制。
 
 ### English
 
@@ -25,6 +33,14 @@
 - The macOS disk image no longer has an ad hoc signature, so opening the DMG should normally not be blocked. The app is not notarized by Apple and may still need to be allowed on first launch.
 - StackDock checks for a stable release once a day and shows a new version in the top bar and the tray menu. You can turn this off in Settings.
 - Installed copies can download and install an update in the app and reopen afterwards. Running services are stopped first, after you confirm. The portable build is still downloaded from the release page.
+
+#### Upgrading and platform limitations
+
+v0.5.0 and earlier have no in-app updates, so download v0.6.0 from the release page and upgrade by hand once. Quit StackDock completely and back up the data directory first. Protect the backup as it may contain sensitive settings. Existing projects, services and toolchains are kept.
+
+On macOS, move StackDock to Applications before updating in the app. A copy running from the disk image can only open the release page.
+
+This release targets Windows x64, Apple Silicon Macs and Intel Macs. On macOS the new icons, the menu bar menu and in-app updates have only been through automated build and startup tests and have not been checked by hand. Windows builds are unsigned. The macOS build uses ad hoc signing without Apple notarization. Gatekeeper may block the first launch.
 
 ## 0.5.0 · 2026-12-22
 
