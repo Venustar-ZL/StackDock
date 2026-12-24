@@ -39,11 +39,11 @@ const LogRow = React.memo(function LogRow({
   return (
     <div
       data-log-stream={entry.stream}
-      className={`console-line flex items-baseline gap-3 rounded-sm px-2 py-[1.5px] ${
+      className={`console-line flex items-baseline gap-3 px-2 py-[1.5px] ${entry.detail ? '' : 'rounded-sm'} ${
         isErr
           ? 'bg-rose-500/[0.14] shadow-[inset_2px_0_#fb7185]'
           : entry.detail
-            ? 'rounded-none bg-[linear-gradient(#fb7185,#fb7185)] bg-[length:2px_100%] bg-no-repeat'
+            ? 'bg-[linear-gradient(#fb7185,#fb7185)] bg-[length:2px_100%] bg-no-repeat'
           : isWarn
             ? 'bg-amber-500/[0.07] shadow-[inset_2px_0_#fbbf24]'
             : isSys

@@ -148,6 +148,7 @@ impl ProcessManager {
                 candidate_ports: Vec::new(),
                 detected_urls: Vec::new(),
                 detected_ports: Vec::new(),
+                log_stats: None,
                 resolved_jdk: prepared.resolved_jdk_label.clone(),
                 git_branch: git_branch.clone(),
                 is_prebuilding: is_prebuild,

@@ -123,6 +123,25 @@ struct ServiceRuntimeEntry {
 }
 
 impl ServiceRuntimeEntry {
+    /// Takes the process that ended and everything only true while it ran. The caller drops the
+    /// returned value after releasing the lock.
+    fn release_process(&mut self) -> Option<RunningProcess> {
+        self.last_cpu_sample = None;
+        self.last_processes.clear();
+        let snapshot = &mut self.snapshot;
+        snapshot.pid = None;
+        snapshot.health = None;
+        // Whatever listens there from now on is not this service.
+        snapshot.detected_urls.clear();
+        snapshot.detected_ports.clear();
+        snapshot.memory_mb = None;
+        snapshot.cpu_percent = None;
+        snapshot.process_count = 0;
+        snapshot.stale_kind = None;
+        snapshot.stale_reason = None;
+        self.active.take()
+    }
+
     fn empty(id: &str, capacity: usize) -> Self {
         Self {
             snapshot: ServiceRuntimeSnapshot::stopped(id),

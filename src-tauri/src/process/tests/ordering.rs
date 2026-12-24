@@ -183,6 +183,84 @@ async fn clean_exit_before_readiness_fails_batch_but_manual_stop_cancels() {
 }
 
 #[tokio::test]
+async fn a_crash_leaves_the_final_error_count_and_no_address() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().to_path_buf());
+    // Another program holds the port the service names in its log.
+    let holder = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = holder.local_addr().unwrap().port();
+    let pause = if cfg!(windows) {
+        "ping -n 3 127.0.0.1 >nul"
+    } else {
+        "sleep 2"
+    };
+    let command =
+        format!("echo listening on http://localhost:{port}/&& {pause}&& echo ERROR late&& exit 3");
+    let service = test_service(&db, tmp.path(), "custom", &command, "");
+    pm.start_service(&db, &secrets, &service.id).await.unwrap();
+    let mut had_address = false;
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let snapshot = loop {
+        pm.refresh_detected_endpoints();
+        let snapshot = pm.get_snapshot(&service.id);
+        had_address |= snapshot.detected_ports == [port];
+        if snapshot.log_stats.is_some() {
+            break snapshot;
+        }
+        assert!(Instant::now() < deadline, "{snapshot:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(snapshot.status, "crashed");
+    assert!(had_address);
+    assert!(snapshot.detected_urls.is_empty() && snapshot.detected_ports.is_empty());
+    // Includes the last line of the service and the one StackDock adds about the exit.
+    let logs = pm.get_logs(&service.id, None);
+    let errors = logs.iter().filter(|e| e.level == "error" && !e.detail);
+    assert_eq!(snapshot.log_stats.unwrap().error_count, errors.count());
+    assert!(logs.last().unwrap().text.contains("exit=3"));
+
+    pm.clear_logs(&service.id);
+    let cleared = pm.get_snapshot(&service.id).log_stats.unwrap();
+    assert_eq!((cleared.total, cleared.error_count), (0, 0));
+}
+
+#[tokio::test]
+async fn a_stopped_service_has_no_address() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().to_path_buf());
+    let holder = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = holder.local_addr().unwrap().port();
+    let command = format!("echo ERROR on http://localhost:{port}/&& {}", sleep_cmd());
+    let service = test_service(&db, tmp.path(), "custom", &command, "");
+    for blocking in [false, true] {
+        pm.start_service(&db, &secrets, &service.id).await.unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while pm.get_snapshot(&service.id).detected_ports != [port] {
+            assert!(Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            pm.refresh_detected_endpoints();
+        }
+        if blocking {
+            pm.stop_all_blocking();
+        } else {
+            pm.stop_service(&db, &service.id).await.unwrap();
+        }
+        let snapshot = pm.get_snapshot(&service.id);
+        assert_eq!(snapshot.status, "stopped");
+        assert!(snapshot.detected_urls.is_empty() && snapshot.detected_ports.is_empty());
+        if !blocking {
+            let logs = pm.get_logs(&service.id, None);
+            let errors = logs.iter().filter(|e| e.level == "error" && !e.detail);
+            assert_eq!(snapshot.log_stats.unwrap().error_count, errors.count());
+        }
+    }
+}
+
+#[tokio::test]
 async fn ordered_start_stops_when_an_earlier_service_crashes() {
     let tmp = tempfile::tempdir().unwrap();
     let db = Arc::new(Database::open_in_memory().unwrap());

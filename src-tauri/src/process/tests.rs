@@ -62,6 +62,8 @@ fn levels_need_a_level_marker_not_just_the_word() {
     ] {
         assert_eq!(classify_log_level("stdout", line), expected, "{line}");
     }
+    // The console echoes this on stderr whenever a service is stopped.
+    assert_eq!(classify_log_level("stderr", "^C"), "info");
 }
 
 #[test]

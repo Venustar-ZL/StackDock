@@ -118,20 +118,11 @@ impl ProcessManager {
             let mut out = Vec::new();
             for entry in entries.values_mut() {
                 entry.handoff = None;
-                if let Some(active) = entry.active.take() {
+                if let Some(active) = entry.release_process() {
                     out.push(active.handle);
                 }
-                entry.last_cpu_sample = None;
-                entry.last_processes.clear();
-                entry.snapshot.health = None;
                 entry.snapshot.status = "stopped".into();
-                entry.snapshot.pid = None;
                 entry.snapshot.is_prebuilding = false;
-                entry.snapshot.memory_mb = None;
-                entry.snapshot.cpu_percent = None;
-                entry.snapshot.process_count = 0;
-                entry.snapshot.stale_kind = None;
-                entry.snapshot.stale_reason = None;
             }
             out
         };

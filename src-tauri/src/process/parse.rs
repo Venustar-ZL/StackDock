@@ -212,6 +212,7 @@ pub fn classify_log_level(stream: &str, plain_text: &str) -> &'static str {
             || upper.starts_with("INFO:")
             || upper.contains(" INFO:")
             || upper.contains("[INFO]")
+            || line.trim() == "^C"
             || upper.contains("PICKED UP ")
             || plain_text.starts_with("go: downloading ")
             || is_plain_go_log(plain_text)

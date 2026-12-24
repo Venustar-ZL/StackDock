@@ -159,22 +159,14 @@ impl ProcessManager {
             handle.terminate_tree();
         }
 
-        let (final_snap, finalized, old_active) = {
+        let (mut final_snap, finalized, old_active) = {
             let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
             if let Some(entry) = entries.get_mut(service_id) {
                 let matches_run = entry.active.as_ref().is_some_and(|a| a.run_id == run_id);
                 if matches_run && entry.snapshot.status == "stopping" {
-                    let old_active = entry.active.take();
-                    entry.last_cpu_sample = None;
-                    entry.last_processes.clear();
-                    entry.snapshot.pid = None;
+                    let old_active = entry.release_process();
                     entry.snapshot.status = "stopped".into();
                     entry.snapshot.is_prebuilding = false;
-                    entry.snapshot.memory_mb = None;
-                    entry.snapshot.cpu_percent = None;
-                    entry.snapshot.process_count = 0;
-                    entry.snapshot.stale_kind = None;
-                    entry.snapshot.stale_reason = None;
                     (entry.snapshot.clone(), true, old_active)
                 } else {
                     (entry.snapshot.clone(), false, None)
@@ -204,6 +196,7 @@ impl ProcessManager {
                 );
             }
             self.flush_pending_logs();
+            self.record_final_log_stats(run_id, &mut final_snap);
             self.emit_status(&final_snap);
             self.emit("state-changed", json!({ "kind": "process_stopped" }));
         }

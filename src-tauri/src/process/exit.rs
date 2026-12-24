@@ -63,20 +63,11 @@ impl ExitMonitor {
                     entry.snapshot.actual_port = None;
                     entry.snapshot.candidate_ports.clear();
                 }
-                let old_active = entry.active.take();
-                entry.snapshot.health = None;
-                entry.last_cpu_sample = None;
-                entry.last_processes.clear();
-                entry.snapshot.pid = None;
+                let old_active = entry.release_process();
                 entry.snapshot.exit_code = exit_code;
                 entry.handoff = continues.then_some(run_id);
                 // Kept after a failed build, so it is not mistaken for a service that crashed.
                 entry.snapshot.is_prebuilding = is_prebuild && (continues || exit_code != Some(0));
-                entry.snapshot.memory_mb = None;
-                entry.snapshot.cpu_percent = None;
-                entry.snapshot.process_count = 0;
-                entry.snapshot.stale_kind = None;
-                entry.snapshot.stale_reason = None;
                 entry.snapshot.status = if continues {
                     // Stay "building" until the main service is spawned just below, so nobody
                     // observes a stopped service in between.
@@ -90,7 +81,7 @@ impl ExitMonitor {
             };
             drop(old_active);
 
-            if let Some((snap, was_stopping)) = final_snap {
+            if let Some((mut snap, was_stopping)) = final_snap {
                 // Chain stage 2: if stage-1 build succeeded and wasn't cancelled, launch main service!
                 if !was_stopping {
                     if let Some(chain) = chain_after {
@@ -138,6 +129,7 @@ impl ExitMonitor {
                                         e.handoff = None;
                                         e.snapshot.status = "crashed".into();
                                         e.snapshot.is_prebuilding = false;
+                                        e.snapshot.log_stats = Some(e.logs.stats.clone());
                                         e.snapshot.clone()
                                     })
                             };
@@ -189,6 +181,7 @@ impl ExitMonitor {
 
                 pm.append_output(&sid, "system", msg.clone(), Some(run_id));
                 pm.flush_pending_logs();
+                pm.record_final_log_stats(run_id, &mut snap);
                 pm.emit_status(&snap);
                 pm.emit("state-changed", json!({ "kind": "process_exited" }));
 

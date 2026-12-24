@@ -275,6 +275,9 @@ pub struct ServiceRuntimeSnapshot {
     pub candidate_ports: Vec<u16>,
     pub detected_urls: Vec<String>,
     pub detected_ports: Vec<u16>,
+    /// Set once a run has ended. Until then the metrics carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log_stats: Option<ServiceLogStats>,
     pub resolved_jdk: Option<String>,
     /// Branch checked out when this run started; the directory may have moved on since.
     #[serde(default)]
@@ -301,6 +304,7 @@ impl ServiceRuntimeSnapshot {
             candidate_ports: Vec::new(),
             detected_urls: Vec::new(),
             detected_ports: Vec::new(),
+            log_stats: None,
             resolved_jdk: None,
             git_branch: None,
             is_prebuilding: false,

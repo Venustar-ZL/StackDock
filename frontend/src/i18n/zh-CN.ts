@@ -70,7 +70,7 @@ export const zhCN = {
   'diagnosis.checkTitle': '检查这个服务的目录、工具链、凭据和预期端口',
   'diagnosis.freePort': '处理占用并启动',
   'diagnosis.port': '端口可能已被占用。在「端口雷达」查看是哪个进程，并确认服务实际使用的端口和预期端口一致。',
-  'diagnosis.portHeld': '端口 {port} 正被 {holder} 占用。',
+  'diagnosis.portHeld': '端口 {port} 正被 {holder}占用。',
   'diagnosis.portFree': '启动时端口被占用，现在端口 {port} 已经空出来，可以再次启动。',
   'diagnosis.jdk': 'Java 版本或路径可能不匹配。检查服务 JDK、JAVA_HOME 和构建目标版本，再重新构建。',
   'diagnosis.secret': '缺少环境变量或凭据。检查当前环境、占位符名称和本机凭据库。',

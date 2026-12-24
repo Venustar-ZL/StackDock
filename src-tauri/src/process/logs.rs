@@ -206,13 +206,43 @@ impl ProcessManager {
         }
     }
 
+    /// Keeps the counts of a run that has ended. The metrics stop with the process, usually before
+    /// its last lines are counted.
+    pub(super) fn record_final_log_stats(
+        &self,
+        run_id: u64,
+        snapshot: &mut ServiceRuntimeSnapshot,
+    ) {
+        let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(entry) = entries
+            .get_mut(&snapshot.service_id)
+            .filter(|e| e.last_run == run_id)
+        {
+            snapshot.log_stats = Some(entry.logs.stats.clone());
+            entry.snapshot.log_stats = snapshot.log_stats.clone();
+        }
+    }
+
     pub fn clear_logs(&self, id: &str) -> u64 {
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         let Some(entry) = entries.get_mut(id) else {
             return 0;
         };
         entry.logs.clear();
-        entry.logs.next_seq - 1
+        if entry.snapshot.log_stats.is_some() {
+            entry.snapshot.log_stats = Some(ServiceLogStats::default());
+        }
+        let through = entry.logs.next_seq - 1;
+        let ended = entry
+            .snapshot
+            .log_stats
+            .is_some()
+            .then(|| entry.snapshot.clone());
+        drop(entries);
+        if let Some(snapshot) = ended {
+            self.emit_status(&snapshot);
+        }
+        through
     }
 
     pub fn forget_services(&self, ids: &[String]) {
