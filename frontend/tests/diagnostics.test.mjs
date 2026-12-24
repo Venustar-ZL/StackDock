@@ -41,3 +41,20 @@ test('不误用上一次启动的日志，不把手动停止当作故障', () =>
     { key: 'port', seq: 6 },
   );
 });
+
+test('a missing JAR and a Java release that is too old are named', () => {
+  const crash = (text) => diagnoseFailure([log(text, 7)], 'crashed');
+  assert.deepEqual(crash('Error: Unable to access jarfile my app-1.2.0.jar'), {
+    key: 'jarMissing', seq: 7, file: 'my app-1.2.0.jar',
+  });
+  assert.equal(crash('错误: 无法访问 jarfile D:\\out\\a.jar').file, 'a.jar');
+  assert.equal(crash('no main manifest attribute, in lib.jar').key, 'jarBroken');
+  assert.equal(crash('Error: Invalid or corrupt jarfile lib.jar').key, 'jarBroken');
+  assert.deepEqual(
+    crash('java.lang.UnsupportedClassVersionError: App has been compiled by a more recent version of the Java Runtime (class file version 65.0), this version of the Java Runtime only recognizes class file versions up to 61.0'),
+    { key: 'jdk', seq: 7, need: 21, have: 17 },
+  );
+  assert.deepEqual(crash('error: invalid target release: 21'), { key: 'jdk', seq: 7, need: 21 });
+  assert.deepEqual(crash('error: release version 21 not supported'), { key: 'jdk', seq: 7, need: 21 });
+  assert.deepEqual(crash('error: invalid target release: 1.8'), { key: 'jdk', seq: 7 });
+});

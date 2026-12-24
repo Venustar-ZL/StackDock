@@ -22,8 +22,11 @@ import {
 } from './UiPrimitives';
 import { useI18n } from '../i18n';
 import { IS_MAC } from '../utils/platform';
+import { freeName, withJar } from '../utils/jar';
+import { prebuildExample } from '../utils/prebuild';
 import { effectiveJdk, runtimeKind } from '../utils/runtimes';
-import { JarJdkWarning, JarNotes, useJarPicker } from './JarPicker';
+import { JarNotes, useJarPicker } from './JarPicker';
+import { PathInput } from './PathInput';
 import { SpringProfileField } from './SpringProfileField';
 import { ToolchainSelect } from './ToolchainSelect';
 
@@ -522,6 +525,7 @@ export function ProjectDrawer({
 export function NewServiceDrawer({
   open,
   projects,
+  services,
   toolchains,
   initialProjectId,
   onClose,
@@ -530,6 +534,7 @@ export function NewServiceDrawer({
 }: {
   open: boolean;
   projects: Project[];
+  services: Service[];
   toolchains: Toolchain[];
   initialProjectId?: string | null;
   onClose: () => void;
@@ -574,12 +579,16 @@ export function NewServiceDrawer({
     setExpectedPort('');
   }, [open, initialProjectId, projects]);
 
+  /** The name the last chosen JAR suggested. */
+  const filledName = React.useRef('');
   const jar = useJarPicker((info) => {
     // A name typed by the user stays; one from a JAR chosen before does not.
-    setName((typed) => (typed.trim() && typed !== jar.info?.name ? typed : info.name));
+    const suggested = freeName(info.name, info.command, services);
+    if (!name.trim() || name === filledName.current) setName(suggested);
+    filledName.current = suggested;
     setRootDir(info.dir);
     setWorkingDir(info.dir);
-    setCommand(info.command);
+    setCommand(withJar(command, info.command));
     setExpectedPort(info.port ? String(info.port) : '');
   });
   const jarInfo = jar.infoFor(kind, command);
@@ -628,7 +637,7 @@ export function NewServiceDrawer({
         kind,
         root_dir: rootDir.trim(),
         working_dir: workingDir.trim() || rootDir.trim(),
-        module_name: moduleName.trim(),
+        module_name: kind === 'java_jar' ? '' : moduleName.trim(),
         command: command.trim(),
         pre_command: preCommand.trim(),
         jdk_id: kind.startsWith('java_') && jdkId ? jdkId : null,
@@ -697,7 +706,6 @@ export function NewServiceDrawer({
                 type="button"
                 size="md"
                 variant="secondary"
-                disabled={jar.busy}
                 onClick={() => jar.pick(workingDir)}
               >
                 <FileArchive className="h-3.5 w-3.5" />
@@ -705,12 +713,22 @@ export function NewServiceDrawer({
               </Button>
               <p className="text-2xs text-[var(--ds-fg-3)]">{t('jar.pickHint')}</p>
             </div>
-            <JarNotes info={jarInfo} error={jar.error} />
+            <JarNotes
+              info={jarInfo}
+              error={jar.error}
+              jdk={effectiveJdk(
+                jdkId,
+                projects.find((p) => p.id === projectId),
+                toolchains,
+              )}
+              toolchains={toolchains}
+              onUseJdk={setJdkId}
+            />
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="col-span-2">
+        <div className="grid grid-cols-[3fr_2fr] gap-3">
+          <div>
             <FieldLabel label={t('config.serviceName')} hint={t('common.required')}>
               <input
                 autoFocus
@@ -734,11 +752,10 @@ export function NewServiceDrawer({
 
         <FieldLabel label={t('config.rootDir')} hint={t('common.required')}>
           <div className="flex gap-1.5">
-            <input
+            <PathInput
               value={rootDir}
-              onChange={(e) => setRootDir(e.target.value)}
+              onChange={setRootDir}
               placeholder={t('serviceDrawer.rootPlaceholder')}
-              className={`${inputClass} font-mono-code`}
             />
             {isTauriRuntime() && (
               <Button type="button" size="md" variant="secondary" onClick={() => handlePickDir('root')}>
@@ -750,11 +767,10 @@ export function NewServiceDrawer({
 
         <FieldLabel label={t('config.workingDir')} hint={t('serviceDrawer.cwdHint')}>
           <div className="flex gap-1.5">
-            <input
+            <PathInput
               value={workingDir}
-              onChange={(e) => setWorkingDir(e.target.value)}
+              onChange={setWorkingDir}
               placeholder={t('serviceDrawer.cwdPlaceholder')}
-              className={`${inputClass} font-mono-code`}
             />
             {isTauriRuntime() && (
               <Button type="button" size="md" variant="secondary" onClick={() => handlePickDir('working')}>
@@ -789,15 +805,11 @@ export function NewServiceDrawer({
           />
         </FieldLabel>
 
-        <FieldLabel label={t('config.prebuildCommand')} hint={t('serviceDrawer.prebuildHint')}>
+        <FieldLabel label={t('config.prebuildCommand')} hint={t('common.optional')}>
           <input
             value={preCommand}
             onChange={(e) => setPreCommand(e.target.value)}
-            placeholder={
-              IS_MAC
-                ? './mvnw -pl gateway -am install -DskipTests'
-                : 'mvnw.cmd -pl gateway -am install -DskipTests'
-            }
+            placeholder={prebuildExample(kind)}
             className={`${inputClass} font-mono-code`}
           />
         </FieldLabel>
@@ -837,6 +849,8 @@ export function NewServiceDrawer({
                 <SpringProfileField
                   value={springProfile}
                   onChange={setSpringProfile}
+                  port={expectedPort}
+                  onPort={setExpectedPort}
                   query={{
                     kind,
                     root_dir: rootDir,
@@ -847,25 +861,18 @@ export function NewServiceDrawer({
                 />
               </FieldLabel>
             </div>
-            {jarInfo && (
-              <JarJdkWarning
-                info={jarInfo}
-                jdk={effectiveJdk(
-                  jdkId,
-                  projects.find((p) => p.id === projectId),
-                  toolchains,
-                )}
-              />
-            )}
-            <div className="grid grid-cols-2 gap-3">
-              <FieldLabel label={t('serviceDrawer.moduleLabel')}>
-                <input
-                  value={moduleName}
-                  onChange={(e) => setModuleName(e.target.value)}
-                  placeholder="services/user-service"
-                  className={`${inputClass} font-mono-code`}
-                />
-              </FieldLabel>
+            <div className={`grid gap-3 ${kind === 'java_jar' ? '' : 'grid-cols-2'}`}>
+              {/* A JAR is started by its path; there is no module to name. */}
+              {kind !== 'java_jar' && (
+                <FieldLabel label={t('serviceDrawer.moduleLabel')}>
+                  <input
+                    value={moduleName}
+                    onChange={(e) => setModuleName(e.target.value)}
+                    placeholder="services/user-service"
+                    className={`${inputClass} font-mono-code`}
+                  />
+                </FieldLabel>
+              )}
               <FieldLabel label={t('config.jvmArgs')}>
                 <input
                   value={jvmArgs}

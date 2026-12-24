@@ -39,6 +39,11 @@
     outline: 2px solid var(--ds-accent);
     outline-offset: 2px;
   }
+
+  /* Lists cut off what is outside their rows. */
+  :where([role="option"], [role="menuitem"], [data-item]):focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 @font-face {
@@ -274,14 +279,13 @@ html[data-macos='true']:has(.dock-split[data-focused='true']) .app-topbar {
 
 .mac-glass {
   background-color: var(--ds-popover-bg);
+  /* The build adds the -webkit- form. Written here as well, it would replace this one. */
   backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
 }
 
 .mac-sheet {
   background-color: var(--ds-sheet-bg);
   backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
 }
 
 html,

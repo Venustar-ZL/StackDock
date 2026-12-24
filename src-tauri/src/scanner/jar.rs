@@ -92,7 +92,7 @@ fn read_configs<R: Read + Seek>(jar: &mut ZipArchive<R>) -> SpringConfigs {
     let mut configs = SpringConfigs::default();
     for (_, name, entry) in found {
         if let Some(bytes) = read_entry(jar, &entry, MAX_CONFIG_BYTES) {
-            configs.add(&name, String::from_utf8_lossy(&bytes).into_owned());
+            configs.add(&name, &String::from_utf8_lossy(&bytes));
         }
     }
     configs

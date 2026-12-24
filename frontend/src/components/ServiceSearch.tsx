@@ -4,7 +4,7 @@ import { Layers, LoaderCircle, Search } from 'lucide-react';
 import { api, type Project, type Service, type ServiceRuntimeSnapshot } from '../api';
 import { useI18n } from '../i18n';
 import { statusLabel } from '../pages/dock/labels';
-import { isUp } from '../utils/launch';
+import { isUp, servicePort } from '../utils/launch';
 import { MOD_KEY } from '../utils/platform';
 import { searchServices, searchSets, type LaunchSet } from '../utils/workflows';
 import { portsReady } from './PortGuard';
@@ -254,7 +254,7 @@ function ServiceHit({
   project: string;
 }) {
   const status = snap?.status ?? 'stopped';
-  const port = snap?.detected_ports?.[0] ?? service.expected_port;
+  const port = snap?.detected_ports?.[0] ?? servicePort(service, snap);
   const tone =
     status === 'running'
       ? 'text-[var(--ds-ok-text)]'

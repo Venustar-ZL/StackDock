@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { openExternalUrl } from '../../api';
 import { Button, ServiceIconBadge, Tag } from '../../components/UiPrimitives';
-import { isPending, otherPorts } from '../../utils/launch';
+import { isPending, otherPorts, servicePort } from '../../utils/launch';
 import { canBuild, formatUptime, phaseLabel, statusLabel } from './labels';
 import { formatMemoryMb } from '../../utils/memory';
 import { JdkQuickMenu } from './JdkQuickMenu';
@@ -50,11 +50,10 @@ export function Header(props: DockState) {
   const memory = formatMemoryMb(selectedSnap?.memory_mb);
   const ports = otherPorts(selectedService, selectedSnap);
   // A service that never logs its address still has one once its expected port is open.
+  const port = servicePort(selectedService, selectedSnap);
   const url =
     activeUrls[0] ??
-    (isSelectedRunning && selectedSnap?.ready_at && selectedService.expected_port
-      ? `http://localhost:${selectedSnap.actual_port ?? selectedService.expected_port}`
-      : null);
+    (isSelectedRunning && selectedSnap?.ready_at && port ? `http://localhost:${port}` : null);
   return (
     <>
       <header className="service-heading shrink-0 pt-4 pb-3">
@@ -168,9 +167,10 @@ export function Header(props: DockState) {
                     onSelect={handleSwitchProfile}
                   />
                 )}
-                {!isSelectedRunning &&
-                  selectedSnap?.exit_code !== null &&
-                  selectedSnap?.exit_code !== undefined && (
+                {/* A service that was stopped ends with a code of its own, which says nothing. */}
+                {selectedSnap?.status === 'crashed' &&
+                  selectedSnap.exit_code !== null &&
+                  selectedSnap.exit_code !== undefined && (
                     <>
                       <span className="shrink-0">·</span>
                       <span className="shrink-0 tabular-nums font-mono-code text-2xs">

@@ -112,17 +112,24 @@ export function dockActions({
       const running =
         snapshots[svc.id]?.status === 'running' || snapshots[svc.id]?.status === 'starting';
       onToast(running ? t('dockActions.jdkUpdatedRunning') : t('dockActions.jdkUpdated'));
+      return true;
     } catch (err) {
       onToast(err instanceof Error ? err.message : t('dockActions.jdkSwitchFailed'), 'error');
+      return false;
     }
   }
 
-  async function handleSwitchProfile(svc: Service, profile: string) {
+  async function handleSwitchProfile(svc: Service, profile: string, port: number | null) {
+    const moved = port !== svc.expected_port;
     try {
-      await api.updateService(svc.id, { spring_profile: profile });
+      await api.updateService(svc.id, {
+        spring_profile: profile,
+        ...(moved && { expected_port: port }),
+      });
       const status = snapshots[svc.id]?.status;
       const running = status === 'running' || status === 'starting';
-      onToast(t(running ? 'profile.updatedRunning' : 'profile.updated'));
+      const done = t(running ? 'profile.updatedRunning' : 'profile.updated');
+      onToast(moved && port ? `${done} · ${t('profile.portMoved', { port })}` : done);
     } catch (err) {
       onToast(err instanceof Error ? err.message : t('config.saveFailed'), 'error');
     }

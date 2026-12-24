@@ -120,7 +120,10 @@ fn service_url(snapshot: &ServiceRuntimeSnapshot, expected_port: Option<u16>) ->
         return (url.starts_with("http://") || url.starts_with("https://")).then(|| url.clone());
     }
     snapshot.ready_at.as_ref()?;
-    let port = snapshot.actual_port.or(expected_port);
+    let port = snapshot
+        .actual_port
+        .or(snapshot.launch_port)
+        .or(expected_port);
     port.map(|port| format!("http://localhost:{port}"))
 }
 

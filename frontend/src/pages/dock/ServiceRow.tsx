@@ -11,7 +11,7 @@ import {
 } from './labels';
 import { BranchLabel } from './BranchLabel';
 import { serviceBranch } from '../../utils/branches';
-import { isPending } from '../../utils/launch';
+import { isPending, servicePort } from '../../utils/launch';
 import { formatMemoryMb } from '../../utils/memory';
 import { chosenRuntime } from '../../utils/runtimes';
 import { HealthLabel } from '../../components/HealthLabel';
@@ -42,8 +42,7 @@ export function ServiceRow({
   const jdkInfo = isJava ? resolveJdkForDisplay(svc, project, jdks) : null;
   const runtime = chosenRuntime(svc, project, toolchains);
   const activePort = snap?.detected_ports?.[0];
-  const shownPort =
-    activePort ?? (isRunning ? snap?.actual_port : null) ?? svc.expected_port;
+  const shownPort = activePort ?? servicePort(svc, snap);
   // Already shown on the project line unless this service differs from it.
   const branch = serviceBranch(svc.id, snap, branches);
   const ownBranch = branch && branch.name !== projectBranch ? branch : null;

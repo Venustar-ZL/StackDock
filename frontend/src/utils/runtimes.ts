@@ -53,6 +53,13 @@ export function effectiveJdk(
   );
 }
 
+/** The registered JDK closest to a Java release that can run what needs it. */
+export function jdkFor(need: number, toolchains: Toolchain[]): Toolchain | undefined {
+  return toolchains
+    .filter((tc) => tc.kind === 'jdk' && (javaRelease(tc.version) ?? 0) >= need)
+    .sort((a, b) => javaRelease(a.version)! - javaRelease(b.version)!)[0];
+}
+
 /** What a service row shows when a runtime was chosen for the service or its project. */
 export function chosenRuntime(
   service: Service,

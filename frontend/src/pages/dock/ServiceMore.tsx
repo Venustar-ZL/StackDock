@@ -3,6 +3,7 @@ import { Ellipsis, FolderOpen, Layers, Trash2 } from 'lucide-react';
 import { isTauriRuntime } from '../../api';
 import { ConfirmMenuItem, menuClass, MenuDivider, MenuItem } from '../../components/Menu';
 import { Button } from '../../components/UiPrimitives';
+import { moveFocus } from '../../components/usePopup';
 import type { DockState } from './useDockState';
 import { useI18n } from '../../i18n';
 
@@ -57,7 +58,8 @@ export function ServiceMore(props: DockState) {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return;
+        if (!open) return;
+        if (e.key !== 'Escape') return moveFocus(e, root.current);
         e.stopPropagation();
         setOpen(false);
         root.current?.querySelector('button')?.focus();

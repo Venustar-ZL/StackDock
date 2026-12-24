@@ -14,6 +14,18 @@ pub struct PreparedLaunch {
     pub shell_setup: String,
 }
 
+impl PreparedLaunch {
+    /// The command with the values that `%STACKDOCK_…%` stands for, as the log shows it.
+    pub fn shown_command(&self) -> String {
+        self.env_overrides
+            .iter()
+            .filter(|(key, _)| key.starts_with("STACKDOCK_"))
+            .fold(self.command_line.clone(), |shown, (key, value)| {
+                shown.replace(&format!("%{key}%"), value)
+            })
+    }
+}
+
 fn normalize_home_dir(raw: &str) -> String {
     let trimmed = raw.trim();
     let mut s = trimmed;

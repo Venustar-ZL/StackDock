@@ -1,7 +1,8 @@
 import { EnvFields } from './EnvFields';
 import { LeaveDialog } from './ConfigGuard';
 import { FileArchive, FolderOpen } from 'lucide-react';
-import { JarJdkWarning, JarNotes, useJarPicker } from '../../components/JarPicker';
+import { JarNotes, useJarPicker } from '../../components/JarPicker';
+import { PathInput } from '../../components/PathInput';
 import { SpringProfileField } from '../../components/SpringProfileField';
 import { ToolchainSelect } from '../../components/ToolchainSelect';
 import { isTauriRuntime, type ServiceKind } from '../../api';
@@ -16,25 +17,9 @@ import {
 
 import { useServiceConfig } from './useServiceConfig';
 import { useI18n } from '../../i18n';
-import { IS_MAC } from '../../utils/platform';
+import { withJar } from '../../utils/jar';
+import { prebuildExample } from '../../utils/prebuild';
 import { effectiveJdk } from '../../utils/runtimes';
-
-function prebuildExample(kind: ServiceKind): string {
-  switch (kind) {
-    case 'java_maven':
-      return `${IS_MAC ? './mvnw' : 'mvnw.cmd'} -pl gateway -am install -DskipTests`;
-    case 'java_gradle':
-      return `${IS_MAC ? './gradlew' : 'gradlew.bat'} :gateway:classes`;
-    case 'node':
-      return 'pnpm run build';
-    case 'python':
-      return 'pip install -r requirements.txt';
-    case 'go':
-      return 'go build ./...';
-    default:
-      return '';
-  }
-}
 
 export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0]) {
   const { t } = useI18n();
@@ -83,7 +68,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
     saving,
   } = form;
   const jar = useJarPicker((info) => {
-    setCommand(info.command);
+    setCommand(withJar(command, info.command));
     setWorkingDir(info.dir);
   });
   const jarInfo = jar.infoFor(kind, command);
@@ -157,7 +142,6 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                       type="button"
                       size="md"
                       variant="secondary"
-                      disabled={jar.busy}
                       onClick={() => jar.pick(workingDir)}
                     >
                       <FileArchive className="h-3.5 w-3.5" />
@@ -166,7 +150,15 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                   )}
                 </div>
               </FieldLabel>
-              {kind === 'java_jar' && <JarNotes info={jarInfo} error={jar.error} />}
+              {kind === 'java_jar' && (
+                <JarNotes
+                  info={jarInfo}
+                  error={jar.error}
+                  jdk={effectiveJdk(jdkId, props.project, toolchains)}
+                  toolchains={toolchains}
+                  onUseJdk={setJdkId}
+                />
+              )}
               <FieldLabel label={t('config.prebuildCommand')} hint={t('config.prebuildHint')}>
                 <input
                   value={preCommand}
@@ -196,11 +188,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
             <div className="grid grid-cols-1 gap-3.5 @min-[36rem]:grid-cols-2">
               <FieldLabel label={t('config.rootDir')} hint={t('config.rootDirHint')}>
                 <div className="flex gap-1.5">
-                  <input
-                    value={rootDir}
-                    onChange={(e) => setRootDir(e.target.value)}
-                    className={`${inputClass} font-mono-code`}
-                  />
+                  <PathInput value={rootDir} onChange={setRootDir} />
                   {isTauriRuntime() && (
                     <Button
                       type="button"
@@ -215,11 +203,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
               </FieldLabel>
               <FieldLabel label={t('config.workingDir')}>
                 <div className="flex gap-1.5">
-                  <input
-                    value={workingDir}
-                    onChange={(e) => setWorkingDir(e.target.value)}
-                    className={`${inputClass} font-mono-code`}
-                  />
+                  <PathInput value={workingDir} onChange={setWorkingDir} />
                   {isTauriRuntime() && (
                     <Button
                       type="button"
@@ -263,6 +247,8 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                     <SpringProfileField
                       value={springProfile}
                       onChange={setSpringProfile}
+                      port={expectedPort}
+                      onPort={setExpectedPort}
                       query={{
                         kind,
                         root_dir: rootDir,
@@ -272,21 +258,18 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                       }}
                     />
                   </FieldLabel>
-                  <FieldLabel label={t('config.modulePath')}>
-                    <input
-                      value={moduleName}
-                      onChange={(e) => setModuleName(e.target.value)}
-                      placeholder="services/user-service"
-                      className={`${inputClass} font-mono-code`}
-                    />
-                  </FieldLabel>
+                  {/* A JAR is started by its path; there is no module to name. */}
+                  {kind !== 'java_jar' && (
+                    <FieldLabel label={t('config.modulePath')}>
+                      <input
+                        value={moduleName}
+                        onChange={(e) => setModuleName(e.target.value)}
+                        placeholder="services/user-service"
+                        className={`${inputClass} font-mono-code`}
+                      />
+                    </FieldLabel>
+                  )}
                 </div>
-                {jarInfo && (
-                  <JarJdkWarning
-                    info={jarInfo}
-                    jdk={effectiveJdk(jdkId, props.project, toolchains)}
-                  />
-                )}
                 <FieldLabel label={t('config.jvmArgs')} hint={t('config.jvmArgsHint')}>
                   <input
                     value={jvmArgs}

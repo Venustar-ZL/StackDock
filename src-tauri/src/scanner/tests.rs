@@ -697,6 +697,45 @@ fn a_spring_boot_jar_fills_in_the_service() {
     });
     assert_eq!(found.profiles, ["dev", "ops", "prod"]);
     assert_eq!(found.active, ["dev"]);
+    let ports = [("dev".to_string(), 9090), ("prod".to_string(), 80)];
+    assert_eq!(found.port, Some(8080));
+    assert_eq!(found.ports, ports.into());
+}
+
+#[test]
+fn a_port_belongs_to_the_profile_of_its_file_or_section() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let res = root.join("src/main/resources");
+    fs::create_dir_all(&res).unwrap();
+    fs::write(
+        res.join("application.yml"),
+        "spring:\n  profiles:\n    active: dev\nserver:\n  port: 8080\n---\nspring:\n  config:\n    activate:\n      on-profile: test | qa\nserver:\n  port: 8081\n---\nspring.profiles: dev\nserver.port: 8082\n---\nspring:\n  config:\n    activate:\n      on-profile: \"!prod\"\nserver:\n  port: 1\n",
+    )
+    .unwrap();
+    fs::write(res.join("application-dev.yml"), "server:\n  port: 8083\n").unwrap();
+    fs::write(
+        res.join("application-prod.properties"),
+        "server.port=${PORT}\n",
+    )
+    .unwrap();
+    let dir = display_path(root);
+    let found = list_spring_profiles(&crate::models::SpringProfilesQuery {
+        kind: "java_maven".into(),
+        root_dir: dir.clone(),
+        working_dir: dir,
+        module_name: String::new(),
+        command: String::new(),
+    });
+    assert_eq!(found.active, ["dev"]);
+    assert_eq!(found.profiles, ["dev", "prod", "qa", "test"]);
+    assert_eq!(found.port, Some(8080));
+    // The port of `prod` is only known when it runs.
+    let ports = [("dev", 8083), ("qa", 8081), ("test", 8081)];
+    assert_eq!(
+        found.ports,
+        ports.map(|(name, port)| (name.to_string(), port)).into()
+    );
 }
 
 #[test]

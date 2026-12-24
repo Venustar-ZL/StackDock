@@ -22,6 +22,7 @@ import {
 } from '../api';
 import { Button, CopyButton } from './UiPrimitives';
 import { useI18n } from '../i18n';
+import { servicePort } from '../utils/launch';
 import { DirectoryTreeItem } from './serviceOverview/DirectoryTree';
 import { ExternalIcon } from './serviceOverview/ExternalIcon';
 import { ComponentTopologyGraph } from './serviceOverview/TopologyGraph';
@@ -112,11 +113,11 @@ export function ServiceOverviewTab({
     Boolean(arch?.detected_app_name) &&
     arch!.detected_app_name!.trim().toLowerCase() !== service.name.trim().toLowerCase();
 
+  const port = servicePort(service, snapshot);
   const liveBaseUrl = React.useMemo(() => {
     if (snapshot?.detected_urls && snapshot.detected_urls.length > 0) {
       return snapshot.detected_urls[0];
     }
-    const port = (isRunning && snapshot?.actual_port) || service.expected_port;
     if (port) {
       const ctx = arch?.context_path ?? '';
       return `http://localhost:${port}${ctx}`;
@@ -124,9 +125,7 @@ export function ServiceOverviewTab({
     return null;
   }, [
     snapshot?.detected_urls,
-    snapshot?.actual_port,
-    isRunning,
-    service.expected_port,
+    port,
     arch?.context_path,
   ]);
 

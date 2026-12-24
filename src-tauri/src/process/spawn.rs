@@ -146,6 +146,7 @@ impl ProcessManager {
                 started_at: Some(utc_now_iso()),
                 ready_at: None,
                 actual_port: None,
+                launch_port: service.expected_port,
                 candidate_ports: Vec::new(),
                 detected_urls: Vec::new(),
                 detected_ports: Vec::new(),
@@ -208,7 +209,7 @@ impl ProcessManager {
             format!(
                 "  cwd: {} | cmd: {}",
                 prepared.working_dir.display(),
-                prepared.command_line
+                prepared.shown_command()
             ),
         );
 

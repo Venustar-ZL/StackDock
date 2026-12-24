@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Box,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { t, useI18n } from '../i18n';
+import { usePopup } from './usePopup';
 
 export function StatusDot({
   tone,
@@ -629,32 +631,15 @@ export function SelectField({
   children,
   'aria-label': ariaLabel,
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  const [open, setOpen] = React.useState(false);
-  const wrapRef = React.useRef<HTMLDivElement | null>(null);
+  const { isOpen, style, trigger, panel, open, closeToTrigger, toggle } = usePopup({
+    maxHeight: 240,
+  });
   const options = React.useMemo(() => collectSelectOptions(children), [children]);
   const currentVal = value !== undefined && value !== null ? String(value) : '';
   const selectedOpt = options.find((o) => o.value === currentVal) ?? options[0];
 
-  React.useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   function handleSelect(nextValue: string) {
-    setOpen(false);
+    closeToTrigger();
     if (nextValue === currentVal || !onChange) return;
     const synthetic = {
       target: { value: nextValue },
@@ -664,53 +649,66 @@ export function SelectField({
   }
 
   return (
-    <div ref={wrapRef} className="relative">
+    <>
       <button
+        ref={trigger}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-label={ariaLabel}
         title={selectedOpt?.label}
-        onClick={() => !disabled && setOpen((v) => !v)}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (isOpen || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+          e.preventDefault();
+          open();
+        }}
         className={`flex h-[34px] w-full items-center justify-between gap-2 rounded-md border border-[var(--ds-hairline-strong)] bg-[var(--ds-input)] px-3 text-left text-sm text-[var(--ds-fg)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--ds-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ds-accent)]/20 disabled:opacity-50 cursor-pointer ${className}`}
       >
         <span className="min-w-0 flex-1 truncate">{selectedOpt?.label ?? ''}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-[var(--ds-fg-3)] transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
+            isOpen ? 'rotate-180' : ''
           }`}
         />
       </button>
 
-      {open && options.length > 0 && (
-        <div
-          role="listbox"
-          className="mac-glass shadow-[var(--ds-workspace-shadow)] animate-toast-in absolute left-0 right-0 z-50 mt-1 max-h-[240px] overflow-y-auto rounded-lg border border-[var(--ds-hairline-strong)] p-1"
-        >
-          {options.map((opt) => {
-            const active = opt.value === currentVal;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={active}
-                disabled={opt.disabled}
-                onClick={() => handleSelect(opt.value)}
-                className={`flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer disabled:opacity-45 ${
-                  active
-                    ? 'bg-[var(--ds-accent-soft)] font-medium text-[var(--ds-accent-text)]'
-                    : 'text-[var(--ds-fg)] [@media(hover:hover)]:hover:bg-[var(--ds-hover)]'
-                }`}
-              >
-                <span className="truncate">{opt.label}</span>
-                {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+      {isOpen &&
+        options.length > 0 &&
+        createPortal(
+          <div
+            ref={panel}
+            role="listbox"
+            aria-label={ariaLabel}
+            style={style}
+            className="mac-glass shadow-[var(--ds-workspace-shadow)] animate-toast-in fixed z-50 overflow-y-auto rounded-lg border border-[var(--ds-hairline-strong)] p-1"
+          >
+            {options.map((opt) => {
+              const active = opt.value === currentVal;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  title={opt.label}
+                  disabled={opt.disabled}
+                  onClick={() => handleSelect(opt.value)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer disabled:opacity-45 ${
+                    active
+                      ? 'bg-[var(--ds-accent-soft)] font-medium text-[var(--ds-accent-text)]'
+                      : 'text-[var(--ds-fg)] [@media(hover:hover)]:hover:bg-[var(--ds-hover)]'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

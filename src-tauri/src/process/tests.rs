@@ -692,6 +692,10 @@ fn prepare_launch_assembles_maven_jar_jdk_secrets_and_handles_malformed_env() {
             "-Dfile.encoding=UTF-8 -Xmx512m -Dspring.profiles.active=dev -jar \"my app 1.0.jar\""
         ));
     }
+    // The log shows the values, not the variables that carry them.
+    let shown = jar_launch.shown_command();
+    assert!(shown.contains("-Xmx512m") && shown.contains("spring.profiles.active=dev"));
+    assert!(!shown.contains("STACKDOCK_"));
 
     let past = SystemTime::now() - Duration::from_secs(10);
     fs::write(tmp.path().join("my app 1.0.jar"), b"jar").unwrap();

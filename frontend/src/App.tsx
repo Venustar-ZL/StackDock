@@ -620,6 +620,7 @@ export function App() {
           <NewServiceDrawer
             open={newServiceDrawerOpen}
             projects={projects}
+            services={services}
             toolchains={toolchains}
             initialProjectId={newServiceProjectId}
             onClose={() => setNewServiceDrawerOpen(false)}

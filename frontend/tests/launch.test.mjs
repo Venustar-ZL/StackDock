@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchCount, launchPhase, otherPorts, totalLaunch } from '../src/utils/launch.ts';
+import { launchCount, launchPhase, otherPorts, servicePort, totalLaunch } from '../src/utils/launch.ts';
 import { nextError } from '../src/pages/dock/layout.ts';
 import { failureLine } from '../src/utils/diagnostics.ts';
 import { formatMemoryMb } from '../src/utils/memory.ts';
@@ -35,6 +35,16 @@ test('a port mismatch is reported until the setting matches or the service stops
   const several = snap({ candidate_ports: [5174, 6174] });
   assert.deepEqual(otherPorts(web, several), [5174, 6174]);
   assert.deepEqual(otherPorts({ expected_port: 6174 }, several), []);
+});
+
+test('a running service keeps the port it was started with when the setting changes', () => {
+  const changed = { id: 'web', expected_port: 6000 };
+  assert.equal(servicePort(changed, snap({ launch_port: 5173 })), 5173);
+  assert.equal(servicePort(changed, snap({ launch_port: 5173, actual_port: 5174 })), 5174);
+  assert.equal(servicePort(changed, snap({ launch_port: 5173, status: 'stopped' })), 6000);
+  assert.equal(servicePort(changed, undefined), 6000);
+  const waiting = launchPhase(changed, snap({ launch_port: 5173 }), undefined, T0 + 5000);
+  assert.equal(waiting.port, 5173);
 });
 
 test('build, queue and failure states are told apart', () => {

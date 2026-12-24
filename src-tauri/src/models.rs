@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Distinguishes between an omitted JSON field (`None`), an explicit `null` (`Some(None)`),
@@ -243,6 +245,9 @@ pub struct SpringProfiles {
     pub profiles: Vec<String>,
     /// Active when the service sets none: what the project's own configuration says.
     pub active: Vec<String>,
+    /// The `server.port` each profile sets, and the one that counts when none of them does.
+    pub ports: BTreeMap<String, u16>,
+    pub port: Option<u16>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -303,6 +308,9 @@ pub struct ServiceRuntimeSnapshot {
     /// The port this run opened instead of its expected one, which counts as ready too.
     #[serde(default)]
     pub actual_port: Option<u16>,
+    /// The expected port this run was started with. The setting may have changed since.
+    #[serde(default)]
+    pub launch_port: Option<u16>,
     /// Ports it listens on while the expected one stays closed and none stands out as the actual one.
     #[serde(default)]
     pub candidate_ports: Vec<u16>,
@@ -334,6 +342,7 @@ impl ServiceRuntimeSnapshot {
             started_at: None,
             ready_at: None,
             actual_port: None,
+            launch_port: None,
             candidate_ports: Vec::new(),
             detected_urls: Vec::new(),
             detected_ports: Vec::new(),

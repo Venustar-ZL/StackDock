@@ -32,6 +32,7 @@ import {
   useElementWidth,
 } from '../utils/telemetry';
 import { Button, Tag } from './UiPrimitives';
+import { servicePort } from '../utils/launch';
 import { formatMemoryMb } from '../utils/memory';
 import { useI18n } from '../i18n';
 
@@ -431,6 +432,7 @@ export function ServiceMonitorTab({
     }
   };
 
+  const port = servicePort(service, snapshot);
   const isCrashed = snapshot?.status === 'crashed';
   const showMergedStoppedState = !isRunning && chartPoints.length === 0;
   const metaSummary = [
@@ -776,8 +778,8 @@ export function ServiceMonitorTab({
               </div>
             ) : (
               <div className="px-4 py-5 text-xs text-[var(--ds-fg-3)]">
-                {isRunning && service.expected_port
-                  ? t('monitor.waitingPort', { port: service.expected_port })
+                {isRunning && port
+                  ? t('monitor.waitingPort', { port })
                   : service.expected_port
                     ? t('monitor.portFree', { port: service.expected_port })
                     : t('monitor.noExpectedPort')}

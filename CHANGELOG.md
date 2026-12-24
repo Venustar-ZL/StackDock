@@ -5,12 +5,30 @@
 - 降低服务运行时的 CPU 和显卡占用。运行中的服务改用静态圆点，窗口不再为它不停重绘。启动中的服务仍有动态提示。
 - 在 Windows 上，切换到其他软件约 10 秒后，StackDock 自动减少内存占用，窗口内容和日志照常更新，切回来立即恢复正常。
 - 在 Windows 上，窗口最小化约 10 秒后界面进入休眠，约 40 秒时已把大部分内存还给系统，还原时立即恢复。服务、通知和托盘菜单不受影响，还原后显示最新状态和日志。
+- 切换 Spring Profile 时，来自项目配置的预期端口跟着改成新 Profile 的端口，服务打开那个端口后马上显示就绪。自己填的端口不变。
+- 启动失败时直接说明原因：找不到启动命令里的 JAR 时写出文件名，可以当场重新选择；Java 版本太低时写出需要和实际使用的版本，可以一键改用合适的 JDK 并启动。
+- 选择 JAR 后显示文件名。JDK 版本太低的提醒移到按钮下方，可以一键改用合适的 JDK。换 JAR 时保留启动命令里已有的参数，同名服务自动用文件名区分。
+- JAR 服务的表单不再显示用不到的模块字段。目录太长时显示末尾，能看出是哪个文件夹。
+- 空项目里直接提供「扫描目录」和「手动添加」两个按钮。
+- 修复下拉列表靠近窗口底部时被挡住的问题，以及在抽屉里按 Esc 关闭列表时连抽屉一起关掉、丢失已填内容的问题。
+- 下拉列表、JDK、Profile、分支、构建和更多菜单支持方向键、Home 和 End，选完后焦点回到原来的按钮。
+- 修复菜单背景没有模糊效果、与下面的文字叠在一起的问题。
+- 启动日志里的命令显示实际参数，不再显示内部占位符。手动停止的服务不再显示退出码。
 
 ### English
 
 - Lower CPU and GPU use while services run. Running services now have a still dot, so the window is no longer redrawn all the time for it. Services that are starting keep their animation.
 - On Windows, StackDock uses less memory from about 10 seconds after you switch to another program. The window and its logs keep updating, and everything is back to normal as soon as you return.
 - On Windows, the page goes to sleep about 10 seconds after the window is minimized. Most of its memory is back with the system after about 40 seconds. It wakes at once when the window is restored. Services, notifications and the tray menu keep working, and the page shows the latest state and logs when it wakes.
+- When you switch the Spring profile, an expected port that comes from the project configuration changes to the port of the new profile, so the service shows as ready as soon as it opens that port. A port you entered yourself stays.
+- Failed starts name the cause. If the JAR in the start command is missing, its file name is shown and you can choose it again on the spot. If the Java version is too old, the needed and the used version are shown, with one click to use a suitable JDK and start.
+- The name of the chosen JAR is shown. The warning about a JDK that is too old is now right below the button, with one click to use a suitable one. Choosing another JAR keeps the options already in the start command, and a service whose name is taken is named after the file.
+- The forms of JAR services no longer show the module field, which they do not use. Long folder paths show their end, so you can tell which folder it is.
+- An empty project offers "Scan folder" and "Add manually".
+- Fixed dropdown lists being cut off near the bottom of the window, and Esc closing the whole drawer, with everything entered in it, instead of only the list.
+- Dropdown lists and the JDK, profile, branch, build and more menus support the arrow keys, Home and End. Afterwards the focus returns to the button.
+- Fixed the missing blur behind menus, which made their text overlap with what is below.
+- The start command in the log shows the actual values instead of internal placeholders. Services you stop yourself no longer show an exit code.
 
 ## 0.7.0 · 2026-12-24
 

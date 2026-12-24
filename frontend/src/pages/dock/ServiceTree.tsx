@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   FileUp,
+  FolderSearch,
   ListOrdered,
   Play,
   Plus,
@@ -241,13 +242,22 @@ export function ServiceTree(props: DockState) {
                 {!isCollapsed && (
                   <div className="space-y-1">
                     {projServices.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpenImport(project.id)}
-                        className="w-full rounded-md border border-dashed border-[var(--ds-hairline-strong)] px-3 py-2 text-left text-xs text-[var(--ds-fg-3)] [@media(hover:hover)]:hover:bg-[var(--ds-hover)] [@media(hover:hover)]:hover:text-[var(--ds-fg-2)] cursor-pointer"
-                      >
-                        {t('tree.emptyProjectBtn')}
-                      </button>
+                      <div className="flex gap-1.5">
+                        <EmptyProjectButton
+                          icon={FolderSearch}
+                          title={t('tree.emptyScanTitle')}
+                          onClick={() => onOpenImport(project.id)}
+                        >
+                          {t('tree.emptyScan')}
+                        </EmptyProjectButton>
+                        <EmptyProjectButton
+                          icon={Plus}
+                          title={t('tree.emptyAddTitle')}
+                          onClick={() => onOpenNewService(project.id)}
+                        >
+                          {t('tree.emptyAdd')}
+                        </EmptyProjectButton>
+                      </div>
                     ) : (
                       projServices.map((svc) => (
                         <ServiceRow
@@ -267,5 +277,24 @@ export function ServiceTree(props: DockState) {
         </div>
       </aside>
     </>
+  );
+}
+
+function EmptyProjectButton({
+  icon: Icon,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-dashed border-[var(--ds-hairline-strong)] px-2 py-2 text-xs text-[var(--ds-fg-2)] [@media(hover:hover)]:hover:bg-[var(--ds-hover)] [@media(hover:hover)]:hover:text-[var(--ds-fg)] cursor-pointer"
+      {...props}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">{children}</span>
+    </button>
   );
 }

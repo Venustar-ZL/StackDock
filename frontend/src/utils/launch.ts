@@ -24,6 +24,15 @@ export function otherPorts(
   return ports.includes(service.expected_port) ? [] : ports;
 }
 
+/** The port of a running service, or the one it is going to use. */
+export function servicePort(
+  service: Pick<Service, 'expected_port'>,
+  snap: ServiceRuntimeSnapshot | undefined,
+): number | null {
+  const own = isUp(snap) ? (snap?.actual_port ?? snap?.launch_port) : null;
+  return own ?? service.expected_port;
+}
+
 /** What a service is doing on its way up, or null when there is nothing to tell. */
 export function launchPhase(
   service: Pick<Service, 'id' | 'expected_port'>,
@@ -47,10 +56,11 @@ export function launchPhase(
     if (now - ready >= READY_NOTE_MS) return null;
     return { kind: 'ready', seconds: Math.max(0, Math.round((ready - started) / 1000)) };
   }
-  if (snap.status === 'running' && service.expected_port) {
+  const expected = snap.launch_port ?? service.expected_port;
+  if (snap.status === 'running' && expected) {
     if (now - started >= WAIT_NOTE_MS) return null;
-    const other = snap.detected_ports.find((port) => port !== service.expected_port) ?? null;
-    return { kind: 'waiting', port: service.expected_port, other };
+    const other = snap.detected_ports.find((port) => port !== expected) ?? null;
+    return { kind: 'waiting', port: expected, other };
   }
   return snap.status === 'starting' ? { kind: 'starting' } : null;
 }

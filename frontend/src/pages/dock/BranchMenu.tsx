@@ -4,10 +4,10 @@ import { Check, ChevronDown, GitBranch, LoaderCircle, RotateCw } from 'lucide-re
 import { api, type BranchChoices, type Service } from '../../api';
 import { menuClass } from '../../components/Menu';
 import { Button } from '../../components/UiPrimitives';
+import { usePopup } from '../../components/usePopup';
 import { filterBranches, type ServiceBranch } from '../../utils/branches';
 import { useI18n } from '../../i18n';
 import { BranchLabel } from './BranchLabel';
-import { useHeaderPopup } from './useHeaderPopup';
 
 const WIDTH = 288;
 /** More branches than this get a filter field. */
@@ -24,7 +24,7 @@ type Props = {
 /** The branch in the service header; opens a list of local branches to switch to. */
 export function BranchMenu(props: Props) {
   const { t } = useI18n();
-  const { place, trigger, panel, toggle, close } = useHeaderPopup(WIDTH);
+  const { isOpen, style, trigger, panel, toggle, close } = usePopup({ width: WIDTH });
   const [busy, setBusy] = React.useState(false);
 
   async function run(branch: string, restart: boolean) {
@@ -41,20 +41,20 @@ export function BranchMenu(props: Props) {
         type="button"
         onClick={toggle}
         aria-haspopup="dialog"
-        aria-expanded={place !== null}
+        aria-expanded={isOpen}
         aria-label={t('branch.switchAria', { name: props.branch.current ?? props.branch.name })}
         className="flex min-w-[56px] items-center gap-0.5 rounded-sm text-[var(--ds-fg-3)] [@media(hover:hover)]:hover:bg-[var(--ds-hover)] cursor-pointer"
       >
         <BranchLabel branch={props.branch} running={props.running} />
         <ChevronDown aria-hidden className="h-3 w-3 shrink-0" />
       </button>
-      {place &&
+      {isOpen &&
         createPortal(
           <div
             ref={panel}
             role="dialog"
             aria-label={t('branch.switchTitle')}
-            style={{ ...place, width: WIDTH }}
+            style={style}
             className={`${menuClass} fixed z-50`}
           >
             <BranchChooser {...props} busy={busy} run={run} />
@@ -154,6 +154,7 @@ function BranchChooser({
           <button
             key={item.name}
             type="button"
+            data-item
             disabled={item.current || item.elsewhere || blocked}
             aria-current={item.current || undefined}
             title={item.elsewhere ? t('branch.elsewhere') : item.name}

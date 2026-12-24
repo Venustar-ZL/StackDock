@@ -48,6 +48,7 @@ impl ProcessManager {
         let expected_port = service.and_then(|s| s.expected_port);
         let probe_port = snapshot
             .actual_port
+            .or(snapshot.launch_port)
             .or(expected_port)
             .or_else(|| snapshot.detected_ports.first().copied());
 

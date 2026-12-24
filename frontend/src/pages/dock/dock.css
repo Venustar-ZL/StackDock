@@ -186,14 +186,6 @@
   .service-actions > :last-child {
     margin-left: auto;
   }
-  .service-actions [role='listbox'] {
-    left: 0;
-    right: auto;
-  }
-  .service-actions [role='menu'] {
-    left: -100px;
-    right: auto;
-  }
 }
 
 @media (width < 760px) {

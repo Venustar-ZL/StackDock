@@ -203,6 +203,9 @@ export interface SpringProfiles {
   profiles: string[];
   /** Active when the service sets none: what the project's own configuration says. */
   active: string[];
+  /** The `server.port` each profile sets, and the one that counts when none of them does. */
+  ports: Record<string, number>;
+  port: number | null;
 }
 
 export interface ScanResult {
@@ -378,6 +381,8 @@ export interface ServiceRuntimeSnapshot {
   ready_at?: string | null;
   /** The port this run opened instead of its expected one. */
   actual_port?: number | null;
+  /** The expected port this run was started with. The setting may have changed since. */
+  launch_port?: number | null;
   /** Ports it listens on while none of them is known to be the actual one. */
   candidate_ports?: number[];
   detected_urls: string[];

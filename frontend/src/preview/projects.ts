@@ -242,11 +242,13 @@ export const projects: PreviewHandlers = {
     const query = args?.query as SpringProfilesQuery;
     // One module without configuration files, to see the empty state.
     if (query.module_name === 'none' || /legacy|billing/i.test(query.module_name)) {
-      return { profiles: [], active: [] } satisfies SpringProfiles;
+      return { profiles: [], active: [], ports: {}, port: null } satisfies SpringProfiles;
     }
     return {
       profiles: ['dev', 'local', 'prod', 'staging', 'test'],
       active: ['dev'],
+      ports: { prod: 8180, test: 8181 },
+      port: 8080,
     } satisfies SpringProfiles;
   },
   scan_directory({ args }) {

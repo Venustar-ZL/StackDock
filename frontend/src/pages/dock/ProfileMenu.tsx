@@ -2,9 +2,10 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Leaf } from 'lucide-react';
 import type { Service } from '../../api';
 import { menuClass } from '../../components/Menu';
+import { usePopup } from '../../components/usePopup';
 import { useSpringProfiles } from '../../components/useSpringProfiles';
 import { useI18n } from '../../i18n';
-import { useHeaderPopup } from './useHeaderPopup';
+import { portForProfile } from '../../utils/profiles';
 
 const WIDTH = 220;
 
@@ -17,17 +18,18 @@ export function ProfileMenu({
 }: {
   service: Service;
   running: boolean;
-  onSelect: (service: Service, profile: string) => void;
+  onSelect: (service: Service, profile: string, port: number | null) => void;
 }) {
   const { t } = useI18n();
-  const { place, trigger, panel, toggle, close } = useHeaderPopup(WIDTH);
-  const { profiles, active, reload } = useSpringProfiles({
+  const { isOpen, style, trigger, panel, toggle, closeToTrigger } = usePopup({ width: WIDTH });
+  const { reload, ...found } = useSpringProfiles({
     kind: service.kind,
     root_dir: service.root_dir,
     working_dir: service.working_dir,
     module_name: service.module_name,
     command: service.command,
   });
+  const { profiles, active } = found;
   const current = service.spring_profile;
   if (!current && !profiles.length) return null;
 
@@ -49,11 +51,11 @@ export function ProfileMenu({
         ref={trigger}
         type="button"
         onClick={() => {
-          if (!place) reload();
+          if (!isOpen) reload();
           toggle();
         }}
         aria-haspopup="listbox"
-        aria-expanded={place !== null}
+        aria-expanded={isOpen}
         aria-label={t('profile.switchAria', { name: current || defaults || t('profile.unset') })}
         title={current ? `Spring Profile: ${current}` : t('profile.inheritedTitle')}
         className={`flex min-w-[48px] items-center gap-0.5 rounded-sm font-mono-code text-2xs [@media(hover:hover)]:hover:bg-[var(--ds-hover)] cursor-pointer ${
@@ -64,13 +66,13 @@ export function ProfileMenu({
         <span className="truncate">{current || defaults || 'profile'}</span>
         <ChevronDown aria-hidden className="h-3 w-3 shrink-0" />
       </button>
-      {place &&
+      {isOpen &&
         createPortal(
           <div
             ref={panel}
             role="listbox"
             aria-label="Spring Profile"
-            style={{ ...place, width: WIDTH }}
+            style={style}
             className={`${menuClass} fixed z-50`}
           >
             <div className="px-2.5 py-1 text-2xs font-medium text-[var(--ds-fg-3)]">
@@ -87,8 +89,10 @@ export function ProfileMenu({
                     aria-selected={picked}
                     title={item.label}
                     onClick={() => {
-                      close();
-                      if (!picked) onSelect(service, item.value);
+                      closeToTrigger();
+                      if (picked) return;
+                      const port = portForProfile(found, item.value, service.expected_port);
+                      onSelect(service, item.value, port);
                     }}
                     className={`flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left cursor-pointer [@media(hover:hover)]:hover:bg-[var(--ds-hover)] ${
                       item.value ? 'font-mono-code' : ''

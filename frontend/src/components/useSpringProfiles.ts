@@ -1,7 +1,7 @@
 import React from 'react';
 import { api, type SpringProfiles, type SpringProfilesQuery } from '../api';
 
-const NONE: SpringProfiles = { profiles: [], active: [] };
+const NONE: SpringProfiles = { profiles: [], active: [], ports: {}, port: null };
 
 /** The profiles named in the configuration files of a Java service; looked up again on `reload`. */
 export function useSpringProfiles(query: SpringProfilesQuery | null) {
