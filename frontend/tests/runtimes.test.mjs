@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chosenRuntime,
+  effectiveJdk,
   inheritedRuntime,
+  javaRelease,
   runtimeBadge,
   toolchainOptions,
 } from '../src/utils/runtimes.ts';
@@ -89,4 +91,19 @@ test('保存配置时带上所选环境，改成 Java 后清空', () => {
   assert.equal(configUpdate(draft).runtime_id, 'shop');
   assert.equal(configUpdate({ ...draft, runtimeId: '' }).runtime_id, null);
   assert.equal(configUpdate({ ...draft, kind: 'java_maven' }).runtime_id, null);
+});
+
+test('JAR 会用的 JDK：服务自己的 > 项目默认 > 全局默认', () => {
+  const jdks = [
+    tool('j21', 'jdk', 'JDK 21', '21.0.5', { is_default: true }),
+    tool('j17', 'jdk', 'JDK 17', '17.0.12'),
+    tool('j8', 'jdk', 'JDK 8', '1.8.0_402'),
+  ];
+  const project = { default_jdk_id: 'j17' };
+  assert.equal(effectiveJdk('j8', project, jdks).id, 'j8');
+  assert.equal(effectiveJdk('', project, jdks).id, 'j17');
+  assert.equal(effectiveJdk('', { default_jdk_id: null }, jdks).id, 'j21');
+  assert.equal(effectiveJdk('', undefined, []), undefined);
+  assert.deepEqual(jdks.map((jdk) => javaRelease(jdk.version)), [21, 17, 8]);
+  assert.equal(javaRelease(''), null);
 });

@@ -348,6 +348,11 @@ export function App() {
   function selectService(id: string | null) {
     if (id !== selectedServiceId) leaveConfig(() => setSelectedServiceId(id));
   }
+  /** For a service that was just added: the dock would leave one that is not in the list yet. */
+  async function selectNewService(id: string) {
+    await fetchAll();
+    selectService(id);
+  }
   function showFailure(id: string) {
     leaveConfig(() => {
       changeTab('dock');
@@ -578,7 +583,7 @@ export function App() {
             initialProjectId={importTargetProjectId}
             onClose={() => setImportDrawerOpen(false)}
             onImported={(firstServiceId) => {
-              if (firstServiceId) selectService(firstServiceId);
+              if (firstServiceId) void selectNewService(firstServiceId);
               setTab('dock');
             }}
             onToast={showToast}
@@ -589,7 +594,7 @@ export function App() {
             open={bundleDrawerOpen}
             onClose={() => setBundleDrawerOpen(false)}
             onImported={(firstServiceId) => {
-              if (firstServiceId) selectService(firstServiceId);
+              if (firstServiceId) void selectNewService(firstServiceId);
               setTab('dock');
             }}
             onToast={showToast}
@@ -619,7 +624,7 @@ export function App() {
             initialProjectId={newServiceProjectId}
             onClose={() => setNewServiceDrawerOpen(false)}
             onCreated={(sid) => {
-              selectService(sid);
+              void selectNewService(sid);
               setAggregateIds([]);
               setTab('dock');
             }}

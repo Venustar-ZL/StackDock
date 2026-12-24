@@ -14,7 +14,7 @@ use crate::fonts;
 use crate::i18n::{normalize_locale_setting, set_locale_setting, tr};
 use crate::inspector;
 use crate::models::{
-    LogEntry, Overview, PortEntry, Project, ProjectCreateIn, ProjectUpdateIn, ScanResult,
+    JarInfo, LogEntry, Overview, PortEntry, Project, ProjectCreateIn, ProjectUpdateIn, ScanResult,
     SecretEntryMeta, SecretSaveIn, Service, ServiceArchitecture, ServiceCreateIn,
     ServiceMonitorData, ServiceOrderItem, ServiceRuntimeSnapshot, ServiceUpdateIn, Settings,
     SettingsUpdateIn, SpringProfiles, SpringProfilesQuery, SystemFont, Toolchain,

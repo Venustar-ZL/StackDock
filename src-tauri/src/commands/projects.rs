@@ -86,6 +86,13 @@ pub async fn list_spring_profiles(query: SpringProfilesQuery) -> AppResult<Sprin
 }
 
 #[tauri::command]
+pub async fn inspect_jar(path: String) -> AppResult<JarInfo> {
+    tokio::task::spawn_blocking(move || scanner::inspect_jar(Path::new(path.trim())))
+        .await
+        .map_err(|e| AppError::Internal(crate::tf!("扫描任务异常：{e}", "Scan task failed: {e}")))?
+}
+
+#[tauri::command]
 pub async fn rescan_project(
     state: State<'_, Arc<AppState>>,
     project_id: String,

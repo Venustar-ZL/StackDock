@@ -184,6 +184,19 @@ export interface SpringProfilesQuery {
   root_dir: string;
   working_dir: string;
   module_name: string;
+  command: string;
+}
+
+/** What a chosen JAR needs to run as a service. */
+export interface JarInfo {
+  dir: string;
+  command: string;
+  name: string;
+  /** Whether it names a class to start. A library does not. */
+  runnable: boolean;
+  /** The oldest Java release that can run it, when its main class is inside. */
+  java_version: number | null;
+  port: number | null;
 }
 
 export interface SpringProfiles {

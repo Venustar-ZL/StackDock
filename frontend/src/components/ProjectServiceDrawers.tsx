@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, Download, FolderOpen, ListOrdered } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, FileArchive, FolderOpen, ListOrdered } from 'lucide-react';
 import {
   api,
   isTauriRuntime,
@@ -22,7 +22,8 @@ import {
 } from './UiPrimitives';
 import { useI18n } from '../i18n';
 import { IS_MAC } from '../utils/platform';
-import { runtimeKind } from '../utils/runtimes';
+import { effectiveJdk, runtimeKind } from '../utils/runtimes';
+import { JarJdkWarning, JarNotes, useJarPicker } from './JarPicker';
 import { SpringProfileField } from './SpringProfileField';
 import { ToolchainSelect } from './ToolchainSelect';
 
@@ -573,6 +574,20 @@ export function NewServiceDrawer({
     setExpectedPort('');
   }, [open, initialProjectId, projects]);
 
+  const jar = useJarPicker((info) => {
+    // A name typed by the user stays; one from a JAR chosen before does not.
+    setName((typed) => (typed.trim() && typed !== jar.info?.name ? typed : info.name));
+    setRootDir(info.dir);
+    setWorkingDir(info.dir);
+    setCommand(info.command);
+    setExpectedPort(info.port ? String(info.port) : '');
+  });
+  const jarInfo = jar.infoFor(kind, command);
+  const { reset: resetJar } = jar;
+  React.useEffect(() => {
+    if (open) resetJar();
+  }, [open, resetJar]);
+
   const runtime = runtimeKind(kind);
   const jdks = toolchains.filter((tc) => tc.kind === 'jdk');
 
@@ -674,6 +689,25 @@ export function NewServiceDrawer({
             </SelectField>
           </FieldLabel>
         </div>
+
+        {kind === 'java_jar' && (
+          <div className="space-y-2 rounded-md border border-[var(--ds-hairline)] bg-[var(--ds-surface)]/45 p-3">
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                size="md"
+                variant="secondary"
+                disabled={jar.busy}
+                onClick={() => jar.pick(workingDir)}
+              >
+                <FileArchive className="h-3.5 w-3.5" />
+                {t('jar.pick')}
+              </Button>
+              <p className="text-2xs text-[var(--ds-fg-3)]">{t('jar.pickHint')}</p>
+            </div>
+            <JarNotes info={jarInfo} error={jar.error} />
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-2">
@@ -808,10 +842,21 @@ export function NewServiceDrawer({
                     root_dir: rootDir,
                     working_dir: workingDir,
                     module_name: moduleName,
+                    command,
                   }}
                 />
               </FieldLabel>
             </div>
+            {jarInfo && (
+              <JarJdkWarning
+                info={jarInfo}
+                jdk={effectiveJdk(
+                  jdkId,
+                  projects.find((p) => p.id === projectId),
+                  toolchains,
+                )}
+              />
+            )}
             <div className="grid grid-cols-2 gap-3">
               <FieldLabel label={t('serviceDrawer.moduleLabel')}>
                 <input

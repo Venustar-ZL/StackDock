@@ -14,7 +14,7 @@ use crate::models::{
     ServiceArchitecture,
 };
 use crate::scanner::{
-    display_path, extract_yaml_value, find_java_main_entry, gradle_boot_jar_disabled,
+    command_jar, display_path, extract_yaml_value, find_java_main_entry, gradle_boot_jar_disabled,
     gradle_has_application_plugin, gradle_has_boot_plugin, inspect_spring_config, is_ignored_dir,
     normalize_path_key, parse_gradle_archive_base_name, parse_gradle_includes,
     parse_gradle_project_dirs, parse_gradle_root_project_name, parse_pom_xml,

@@ -61,7 +61,7 @@ pub(super) fn has_gradle_daemon_flag(command: &str) -> bool {
 }
 
 /// Splits a JVM argument string on whitespace, keeping quoted sections together.
-pub(super) fn split_jvm_args(raw: &str) -> Vec<String> {
+pub(crate) fn split_jvm_args(raw: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut current = String::new();
     let mut quote: Option<char> = None;

@@ -221,6 +221,21 @@ pub struct SpringProfilesQuery {
     pub working_dir: String,
     #[serde(default)]
     pub module_name: String,
+    #[serde(default)]
+    pub command: String,
+}
+
+/// What a chosen JAR needs to run as a service.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct JarInfo {
+    pub dir: String,
+    pub command: String,
+    pub name: String,
+    /// Whether it names a class to start. A library does not.
+    pub runnable: bool,
+    /// The oldest Java release that can run it, when its main class is inside.
+    pub java_version: Option<u16>,
+    pub port: Option<u16>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]

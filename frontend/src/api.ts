@@ -7,6 +7,7 @@ import type {
   BundleExportReport,
   BundleImportPreview,
   BundleImportResult,
+  JarInfo,
   LaunchPlan,
   LaunchProgress,
   LogEntry,
@@ -45,6 +46,7 @@ export { isTauriRuntime, previewBus } from './api/runtime';
 export {
   openExternalUrl,
   pickDirectory,
+  pickJarPath,
   pickOpenBundlePath,
   pickSaveBundlePath,
   pickSaveLogPath,
@@ -142,6 +144,7 @@ export const api = {
   updateServiceOrders: (orders: ServiceOrderItem[]) =>
     call<void>('update_service_orders', { orders }),
 
+  inspectJar: (path: string) => call<JarInfo>('inspect_jar', { path }),
   listSpringProfiles: (query: SpringProfilesQuery) =>
     call<SpringProfiles>('list_spring_profiles', { query }),
 

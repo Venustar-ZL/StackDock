@@ -32,6 +32,27 @@ export function runtimeBadge(tc: Toolchain): string {
   return minor ? `${label} ${major}.${minor}` : `${label} ${major}`;
 }
 
+/** `1.8.0_402` is Java 8, `21.0.5` is Java 21. */
+export function javaRelease(version: string): number | null {
+  const [, first, second] = version.match(/^(\d+)(?:\.(\d+))?/) ?? [];
+  if (!first) return null;
+  return Number(first === '1' && second ? second : first);
+}
+
+/** The registered JDK a service runs with: its own, the project's, then the global default. */
+export function effectiveJdk(
+  jdkId: string,
+  project: Project | undefined,
+  toolchains: Toolchain[],
+): Toolchain | undefined {
+  const jdks = toolchains.filter((tc) => tc.kind === 'jdk');
+  return (
+    jdks.find((tc) => tc.id === jdkId) ??
+    jdks.find((tc) => tc.id === project?.default_jdk_id) ??
+    jdks.find((tc) => tc.is_default)
+  );
+}
+
 /** What a service row shows when a runtime was chosen for the service or its project. */
 export function chosenRuntime(
   service: Service,

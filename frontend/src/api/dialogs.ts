@@ -55,6 +55,21 @@ export async function pickOpenBundlePath(): Promise<string | null> {
   return typeof selected === 'string' ? selected : null;
 }
 
+export async function pickJarPath(startIn: string): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    // The browser preview has sample data for this file.
+    return 'E:\\work\\mall-stack\\dist\\order-service-1.2.0.jar';
+  }
+  const selected = await openDialog({
+    directory: false,
+    multiple: false,
+    title: t('jar.pick'),
+    defaultPath: startIn.trim() || undefined,
+    filters: [{ name: 'JAR', extensions: ['jar'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
 export async function openExternalUrl(url: string): Promise<void> {
   if (isTauriRuntime()) {
     await openUrl(url);

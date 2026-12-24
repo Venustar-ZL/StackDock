@@ -26,6 +26,7 @@ export function ProfileMenu({
     root_dir: service.root_dir,
     working_dir: service.working_dir,
     module_name: service.module_name,
+    command: service.command,
   });
   const current = service.spring_profile;
   if (!current && !profiles.length) return null;

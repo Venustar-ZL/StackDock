@@ -82,7 +82,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ## 核心能力
 
 ### 1. 全栈项目扫描与多模块托管
-- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库。
+- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR（选择文件即可创建服务）；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库。
 - **Node.js 前端**：自动识别 `pnpm` / `yarn` / `npm` / `bun` 脚本与常见开发端口。
 - **Python 服务**：一等支持 **FastAPI / Uvicorn、Django、Flask、Streamlit 与自定义 Python 脚本**；启动时自动激活项目 `.venv` / `venv` / `.conda` 虚拟环境，也可为项目或服务指定 Conda 环境并运行其激活脚本，注入 `PYTHONUNBUFFERED=1`、`PYTHONUTF8=1` 与彩色输出，并修正 Uvicorn `stderr` 的 `INFO:` 日志级别归类。
 - **Go 服务**：读取 `go.mod` / `go.work`，为每个 `package main` 生成 `go run` 启动项，识别 Gin、Echo、Fiber、Kratos、go-zero 等框架和常见端口配置；源码或 `go.mod` 变更后提示重启，并正确归类标准库 `log`、`slog`、zap 写到 `stderr` 的日志级别。

@@ -261,19 +261,7 @@ pub(super) fn find_latest_artifact(
     let mut best: Option<(SystemTime, PathBuf, u64)> = None;
 
     if service.kind == "java_jar" {
-        let wd = PathBuf::from(&service.working_dir);
-        if let Some(jar_token) = service
-            .command
-            .split_whitespace()
-            .skip_while(|t| *t != "-jar")
-            .nth(1)
-        {
-            let clean = jar_token.trim_matches(['"', '\'']);
-            let p = if Path::new(clean).is_absolute() {
-                PathBuf::from(clean)
-            } else {
-                wd.join(clean)
-            };
+        if let Some(p) = command_jar(&service.command, Path::new(&service.working_dir)) {
             if let Ok(meta) = fs::metadata(&p) {
                 if meta.is_file() {
                     if let Ok(mtime) = meta.modified() {

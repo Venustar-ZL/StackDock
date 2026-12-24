@@ -477,3 +477,40 @@ fn go_artifact_ignores_dotfiles_and_non_executables_and_checks_working_dir_bin()
         "dotfiles and non-executable files must never shadow a built Go binary"
     );
 }
+
+#[test]
+fn a_jar_with_spaces_in_its_path_is_found() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("my apps");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("order service.jar"), b"jar").unwrap();
+    // Newer, but not the one the service starts.
+    fs::write(dir.join("other.jar"), b"jar").unwrap();
+    let svc = Service {
+        id: "svc-jar".into(),
+        project_id: "p".into(),
+        name: "order".into(),
+        kind: "java_jar".into(),
+        root_dir: dir.to_string_lossy().to_string(),
+        working_dir: dir.to_string_lossy().to_string(),
+        module_name: String::new(),
+        command: "java -jar \"order service.jar\"".into(),
+        pre_command: String::new(),
+        jdk_id: None,
+        runtime_id: None,
+        jvm_args: String::new(),
+        spring_profile: String::new(),
+        env_json: "{}".into(),
+        expected_port: None,
+        auto_start_order: 0,
+        auto_build_before_start: false,
+        sort_order: 0,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    let arch = inspect_service_architecture(&svc, None, &[], None).unwrap();
+    assert_eq!(
+        arch.latest_artifact.as_ref().map(|a| a.name.as_str()),
+        Some("order service.jar")
+    );
+}

@@ -82,7 +82,7 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 ## Key Features
 
 ### 1. Full-Stack Project Discovery & Multi-Module Hosting
-- **Java Multi-Module**: First-class support for **Maven multi-module** (`-pl <module>` / `mvnw.cmd` / `./mvnw`), **Gradle multi-project** (`:<module>:bootRun` / `gradlew.bat` / `./gradlew`), and executable JARs. Automatically extracts `spring.application.name`, main entry classes, COLA / DDD layers, and filters out non-runnable library modules.
+- **Java Multi-Module**: First-class support for **Maven multi-module** (`-pl <module>` / `mvnw.cmd` / `./mvnw`), **Gradle multi-project** (`:<module>:bootRun` / `gradlew.bat` / `./gradlew`), and executable JARs (choose the file to create a service). Automatically extracts `spring.application.name`, main entry classes, COLA / DDD layers, and filters out non-runnable library modules.
 - **Node.js Frontends**: Detects `pnpm` / `yarn` / `npm` / `bun` dev scripts and expected ports automatically.
 - **Python Services**: First-class support for **FastAPI / Uvicorn, Django, Flask, Streamlit, and custom Python scripts**. Automatically activates `.venv` / `venv` / `.conda`, or a Conda environment chosen for the project or service including its activation scripts. Injects `PYTHONUNBUFFERED=1`, `PYTHONUTF8=1`, and ANSI color output, and fixes Uvicorn `stderr` `INFO:` log classification.
 - **Go Services**: Reads `go.mod` / `go.work` and offers a `go run` command for every `package main`. Detects Gin, Echo, Fiber, Kratos, go-zero and other frameworks, along with common port settings. Suggests a restart when sources or `go.mod` change, and assigns the right level to standard `log`, `slog` and zap output on `stderr`.

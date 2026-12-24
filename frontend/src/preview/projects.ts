@@ -14,6 +14,7 @@ import type {
   SpringProfiles,
   SpringProfilesQuery,
   Workflow,
+  JarInfo,
   LaunchPlan,
 } from '../api';
 import { previewState, emitPreview, pushPreviewActivity, workflows } from './state';
@@ -226,6 +227,16 @@ export const projects: PreviewHandlers = {
     previewState.snapshots.delete(id);
     emitPreview('state-changed');
     return undefined;
+  },
+  inspect_jar() {
+    return {
+      dir: 'E:\\work\\mall-stack\\dist',
+      command: 'java -jar order-service-1.2.0.jar',
+      name: 'order-service',
+      runnable: true,
+      java_version: 17,
+      port: 8090,
+    } satisfies JarInfo;
   },
   list_spring_profiles({ args }) {
     const query = args?.query as SpringProfilesQuery;

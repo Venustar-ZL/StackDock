@@ -544,6 +544,7 @@ fn profiles_of(kind: &str, root: &Path, working: &Path, module: &str) -> (String
         root_dir: display_path(root),
         working_dir: display_path(working),
         module_name: module.into(),
+        command: "java -jar app.jar".into(),
     });
     (found.profiles.join(" "), found.active.join(" "))
 }
@@ -632,4 +633,98 @@ fn profiles_come_from_the_module_the_service_runs() {
     fs::write(target.join("config/application-ops.yml"), "").unwrap();
     assert_eq!(profiles_of("java_jar", root, &target, "").0, "gw ops");
     assert_eq!(profiles_of("java_jar", root, &root.join("none"), "").0, "");
+}
+
+fn write_jar(path: &Path, entries: &[(&str, &[u8])]) {
+    use std::io::Write;
+    let mut jar = zip::ZipWriter::new(fs::File::create(path).unwrap());
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    for (name, content) in entries {
+        jar.start_file(*name, options).unwrap();
+        jar.write_all(content).unwrap();
+    }
+    jar.finish().unwrap();
+}
+
+/// The start of a class file compiled for a Java release.
+fn class(release: u8) -> [u8; 12] {
+    let mut bytes = [0; 12];
+    bytes[..8].copy_from_slice(&[0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, release + 44]);
+    bytes
+}
+
+#[test]
+fn a_spring_boot_jar_fills_in_the_service() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("my target");
+    fs::create_dir_all(dir.join("config")).unwrap();
+    let jar = dir.join("订单 service-1.2.0-SNAPSHOT.jar");
+    write_jar(
+        &jar,
+        &[
+            // Manifest lines are cut after 72 bytes.
+            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\nMain-Class: org.springframework.boot.loader.laun\r\n ch.JarLauncher\r\nStart-Class: com.shop.OrderApplication\r\n\r\nName: x\r\nMain-Class: wrong\r\n"),
+            ("org/springframework/boot/loader/launch/JarLauncher.class", &class(17)),
+            ("BOOT-INF/classes/com/shop/OrderApplication.class", &class(21)),
+            ("BOOT-INF/classes/application.yml", b"spring:\n  application:\n    name: order-service\n  profiles:\n    active: dev\nserver:\n  port: 8080\n"),
+            ("BOOT-INF/classes/application-dev.yml", b"server:\n  port: ${PORT:9090}\n"),
+            ("BOOT-INF/classes/config/application-prod.properties", b"server.port=80\n"),
+            ("BOOT-INF/classes/static/application-no.yml", b""),
+        ],
+    );
+    let info = inspect_jar(&jar).unwrap();
+    assert_eq!(info.name, "order-service");
+    assert_eq!(
+        info.command,
+        "java -jar \"订单 service-1.2.0-SNAPSHOT.jar\""
+    );
+    assert_eq!(info.dir, display_path(&dir));
+    assert!(info.runnable);
+    assert_eq!(info.java_version, Some(21));
+    // The active profile overrides the base file.
+    assert_eq!(info.port, Some(9090));
+    assert_eq!(command_jar(&info.command, &dir), Some(jar));
+
+    // Files next to the JAR count too, the sources it was built from do not.
+    fs::write(dir.join("config/application-ops.yml"), "").unwrap();
+    let found = list_spring_profiles(&crate::models::SpringProfilesQuery {
+        kind: "java_jar".into(),
+        root_dir: info.dir.clone(),
+        working_dir: info.dir,
+        module_name: String::new(),
+        command: info.command,
+    });
+    assert_eq!(found.profiles, ["dev", "ops", "prod"]);
+    assert_eq!(found.active, ["dev"]);
+}
+
+#[test]
+fn plain_libraries_and_broken_jars_are_told_apart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let jar = |name: &str| tmp.path().join(name);
+    write_jar(
+        &jar("commons-lang3-3.14.0.jar"),
+        &[("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\n")],
+    );
+    let library = inspect_jar(&jar("commons-lang3-3.14.0.jar")).unwrap();
+    assert!(!library.runnable);
+    assert_eq!(library.name, "commons-lang3");
+    assert_eq!((library.java_version, library.port), (None, None));
+
+    write_jar(
+        &jar("tool.jar"),
+        &[
+            ("META-INF/MANIFEST.MF", b"main-class: demo.Main\n"),
+            ("demo/Main.class", &class(8)),
+        ],
+    );
+    let tool = inspect_jar(&jar("tool.jar")).unwrap();
+    assert!(tool.runnable);
+    assert_eq!(tool.java_version, Some(8));
+    assert_eq!(tool.command, "java -jar tool.jar");
+
+    fs::write(jar("broken.jar"), "not a zip").unwrap();
+    assert!(inspect_jar(&jar("broken.jar")).is_err());
+    assert!(inspect_jar(&jar("missing.jar")).is_err());
 }

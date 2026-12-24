@@ -77,6 +77,7 @@ mod staleness;
 use build::build_action_label;
 pub use build::derive_build_command;
 pub(crate) use go::{go_package_dir, parse_go_run};
+pub(crate) use gradle::split_jvm_args;
 use gradle::*;
 pub use launcher::*;
 pub use logs::RingLogBuffer;

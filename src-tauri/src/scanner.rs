@@ -84,6 +84,8 @@ pub(crate) use gradle::{
     parse_gradle_archive_base_name, parse_gradle_includes, parse_gradle_project_dirs,
     parse_gradle_root_project_name, read_gradle_build_file, strip_gradle_comments,
 };
+pub(crate) use jar::command_jar;
+pub use jar::inspect_jar;
 pub(crate) use maven::{parse_pom_xml, ParsedPom};
 pub use profiles::list_spring_profiles;
 pub(crate) use python::parse_pyproject_name;

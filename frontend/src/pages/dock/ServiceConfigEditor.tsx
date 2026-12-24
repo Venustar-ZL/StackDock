@@ -1,6 +1,7 @@
 import { EnvFields } from './EnvFields';
 import { LeaveDialog } from './ConfigGuard';
-import { FolderOpen } from 'lucide-react';
+import { FileArchive, FolderOpen } from 'lucide-react';
+import { JarJdkWarning, JarNotes, useJarPicker } from '../../components/JarPicker';
 import { SpringProfileField } from '../../components/SpringProfileField';
 import { ToolchainSelect } from '../../components/ToolchainSelect';
 import { isTauriRuntime, type ServiceKind } from '../../api';
@@ -16,6 +17,7 @@ import {
 import { useServiceConfig } from './useServiceConfig';
 import { useI18n } from '../../i18n';
 import { IS_MAC } from '../../utils/platform';
+import { effectiveJdk } from '../../utils/runtimes';
 
 function prebuildExample(kind: ServiceKind): string {
   switch (kind) {
@@ -80,6 +82,11 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
     setAutoBuildBeforeStart,
     saving,
   } = form;
+  const jar = useJarPicker((info) => {
+    setCommand(info.command);
+    setWorkingDir(info.dir);
+  });
+  const jarInfo = jar.infoFor(kind, command);
   return (
     <form
       onSubmit={(event) => {
@@ -139,12 +146,27 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
 
             <div className="space-y-3.5">
               <FieldLabel label={t('config.startCommand')}>
-                <input
-                  value={command}
-                  onChange={(e) => setCommand(e.target.value)}
-                  className={`${inputClass} font-mono-code`}
-                />
+                <div className="flex gap-1.5">
+                  <input
+                    value={command}
+                    onChange={(e) => setCommand(e.target.value)}
+                    className={`${inputClass} font-mono-code`}
+                  />
+                  {kind === 'java_jar' && (
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="secondary"
+                      disabled={jar.busy}
+                      onClick={() => jar.pick(workingDir)}
+                    >
+                      <FileArchive className="h-3.5 w-3.5" />
+                      {t('jar.pick')}
+                    </Button>
+                  )}
+                </div>
               </FieldLabel>
+              {kind === 'java_jar' && <JarNotes info={jarInfo} error={jar.error} />}
               <FieldLabel label={t('config.prebuildCommand')} hint={t('config.prebuildHint')}>
                 <input
                   value={preCommand}
@@ -246,6 +268,7 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                         root_dir: rootDir,
                         working_dir: workingDir,
                         module_name: moduleName,
+                        command,
                       }}
                     />
                   </FieldLabel>
@@ -258,6 +281,12 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                     />
                   </FieldLabel>
                 </div>
+                {jarInfo && (
+                  <JarJdkWarning
+                    info={jarInfo}
+                    jdk={effectiveJdk(jdkId, props.project, toolchains)}
+                  />
+                )}
                 <FieldLabel label={t('config.jvmArgs')} hint={t('config.jvmArgsHint')}>
                   <input
                     value={jvmArgs}
