@@ -1,6 +1,7 @@
 import { EnvFields } from './EnvFields';
 import { LeaveDialog } from './ConfigGuard';
 import { FolderOpen } from 'lucide-react';
+import { SpringProfileField } from '../../components/SpringProfileField';
 import { ToolchainSelect } from '../../components/ToolchainSelect';
 import { isTauriRuntime, type ServiceKind } from '../../api';
 import {
@@ -236,12 +237,16 @@ export function ServiceConfigEditor(props: Parameters<typeof useServiceConfig>[0
                       ))}
                     </SelectField>
                   </FieldLabel>
-                  <FieldLabel label="Spring Profile">
-                    <input
+                  <FieldLabel label="Spring Profile" hint={t('profile.multiple')}>
+                    <SpringProfileField
                       value={springProfile}
-                      onChange={(e) => setSpringProfile(e.target.value)}
-                      placeholder="dev / local"
-                      className={`${inputClass} font-mono-code`}
+                      onChange={setSpringProfile}
+                      query={{
+                        kind,
+                        root_dir: rootDir,
+                        working_dir: workingDir,
+                        module_name: moduleName,
+                      }}
                     />
                   </FieldLabel>
                   <FieldLabel label={t('config.modulePath')}>

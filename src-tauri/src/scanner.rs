@@ -68,6 +68,7 @@ mod gradle;
 mod jar;
 mod maven;
 mod node;
+mod profiles;
 mod python;
 mod spring;
 #[cfg(test)]
@@ -84,6 +85,7 @@ pub(crate) use gradle::{
     parse_gradle_root_project_name, read_gradle_build_file, strip_gradle_comments,
 };
 pub(crate) use maven::{parse_pom_xml, ParsedPom};
+pub use profiles::list_spring_profiles;
 pub(crate) use python::parse_pyproject_name;
 pub(crate) use spring::{
     clean_config_scalar, extract_yaml_value, inspect_spring_config, resolve_real_java_service_name,

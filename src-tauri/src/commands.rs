@@ -17,10 +17,12 @@ use crate::models::{
     LogEntry, Overview, PortEntry, Project, ProjectCreateIn, ProjectUpdateIn, ScanResult,
     SecretEntryMeta, SecretSaveIn, Service, ServiceArchitecture, ServiceCreateIn,
     ServiceMonitorData, ServiceOrderItem, ServiceRuntimeSnapshot, ServiceUpdateIn, Settings,
-    SettingsUpdateIn, SystemFont, Toolchain, ToolchainUpsertIn,
+    SettingsUpdateIn, SpringProfiles, SpringProfilesQuery, SystemFont, Toolchain,
+    ToolchainUpsertIn,
 };
 use crate::ports;
 use crate::rescan::{self, ProjectRescanResult};
+use crate::scanner;
 use crate::state::AppState;
 use crate::toolchain;
 

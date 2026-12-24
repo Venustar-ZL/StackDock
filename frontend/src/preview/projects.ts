@@ -11,6 +11,8 @@ import type {
   ServiceCreateIn,
   ServiceUpdateIn,
   ScanResult,
+  SpringProfiles,
+  SpringProfilesQuery,
   Workflow,
   LaunchPlan,
 } from '../api';
@@ -224,6 +226,17 @@ export const projects: PreviewHandlers = {
     previewState.snapshots.delete(id);
     emitPreview('state-changed');
     return undefined;
+  },
+  list_spring_profiles({ args }) {
+    const query = args?.query as SpringProfilesQuery;
+    // One module without configuration files, to see the empty state.
+    if (query.module_name === 'none' || /legacy|billing/i.test(query.module_name)) {
+      return { profiles: [], active: [] } satisfies SpringProfiles;
+    }
+    return {
+      profiles: ['dev', 'local', 'prod', 'staging', 'test'],
+      active: ['dev'],
+    } satisfies SpringProfiles;
   },
   scan_directory({ args }) {
     const path = (args?.path as string) || 'E:\\work\\demo';

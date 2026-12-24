@@ -117,6 +117,17 @@ export function dockActions({
     }
   }
 
+  async function handleSwitchProfile(svc: Service, profile: string) {
+    try {
+      await api.updateService(svc.id, { spring_profile: profile });
+      const status = snapshots[svc.id]?.status;
+      const running = status === 'running' || status === 'starting';
+      onToast(t(running ? 'profile.updatedRunning' : 'profile.updated'));
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t('config.saveFailed'), 'error');
+    }
+  }
+
   async function handleUsePort(svc: Service, port: number) {
     try {
       await api.updateService(svc.id, { expected_port: port });
@@ -194,6 +205,7 @@ export function dockActions({
     handleStartProject,
     handleStopProject,
     handleQuickSwitchJdk,
+    handleSwitchProfile,
     handleUsePort,
     handleSwitchBranch,
     handleDeleteService,

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- Spring Profile 可以从下拉列表选择，不用再记名字。列表来自项目的 `application-*.yml`、`.properties` 等配置文件，配置页和新建服务时可以多选，也可以直接输入；服务页顶部可以直接切换，下次启动生效。
 - 启动服务、项目或启动集合前检查预期端口。端口被占用时显示占用的进程，可以结束它再启动、仍然启动或取消。Docker 和系统进程不提供结束选项。
 - 点击服务页的分支名可以切换本地分支。有未提交的修改时不切换，也不会自动暂存或丢弃修改。
 - 切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。
@@ -21,6 +22,7 @@
 
 ### English
 
+- Spring profiles can now be picked from a list instead of typed from memory. It is read from the project's `application-*.yml`, `.properties` and similar files. The configuration and the new service form accept several, or any name you type; the service page switches the profile for the next start.
 - StackDock checks the expected ports before starting a service, project or launch set. If a port is taken, it shows the process holding it, and you can end that process first, start anyway or cancel. Docker and system processes are never offered for ending.
 - Click the branch on the service page to switch to another local branch. StackDock refuses while there are uncommitted changes and never stashes or discards them.
 - Before switching, StackDock lists the services running from the same repository and can restart them afterwards.

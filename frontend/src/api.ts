@@ -29,6 +29,8 @@ import type {
   ServiceUpdateIn,
   Settings,
   SettingsUpdateIn,
+  SpringProfiles,
+  SpringProfilesQuery,
   SystemFont,
   Toolchain,
   ToolchainKind,
@@ -139,6 +141,9 @@ export const api = {
   deleteService: (id: string) => call<void>('delete_service', { id }),
   updateServiceOrders: (orders: ServiceOrderItem[]) =>
     call<void>('update_service_orders', { orders }),
+
+  listSpringProfiles: (query: SpringProfilesQuery) =>
+    call<SpringProfiles>('list_spring_profiles', { query }),
 
   // Process control & Logs
   startService: (id: string) => call<ServiceRuntimeSnapshot>('start_service', { id }),

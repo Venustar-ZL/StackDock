@@ -178,6 +178,20 @@ export interface ScannedServiceCandidate {
   runtime_id: string | null;
 }
 
+/** Where to look for the Spring profiles of a service, saved or still being filled in. */
+export interface SpringProfilesQuery {
+  kind: ServiceKind;
+  root_dir: string;
+  working_dir: string;
+  module_name: string;
+}
+
+export interface SpringProfiles {
+  profiles: string[];
+  /** Active when the service sets none: what the project's own configuration says. */
+  active: string[];
+}
+
 export interface ScanResult {
   suggested_project_name: string;
   root_dir: string;

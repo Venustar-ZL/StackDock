@@ -537,3 +537,99 @@ fn scans_go_modules_commands_workspaces_and_skips_libraries() {
     assert_eq!(user.expected_port, Some(8888));
     assert!(user.description.contains("go-zero"));
 }
+
+fn profiles_of(kind: &str, root: &Path, working: &Path, module: &str) -> (String, String) {
+    let found = list_spring_profiles(&crate::models::SpringProfilesQuery {
+        kind: kind.into(),
+        root_dir: display_path(root),
+        working_dir: display_path(working),
+        module_name: module.into(),
+    });
+    (found.profiles.join(" "), found.active.join(" "))
+}
+
+#[test]
+fn lists_profiles_from_file_names_sections_and_groups() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let res = root.join("src/main/resources");
+    fs::create_dir_all(res.join("config")).unwrap();
+    fs::write(
+        res.join("application.yml"),
+        "spring:\n  profiles:\n    active: dev,local\n    group:\n      production:\n        - db\n        - mq\n      staging: db,mq\n---\nspring:\n  config:\n    activate:\n      on-profile: \"prod & (eu | !us)\"\n---\nspring.profiles: legacy\n",
+    )
+    .unwrap();
+    fs::write(res.join("application-dev.yml"), "server:\n  port: 1\n").unwrap();
+    fs::write(res.join("application-pre-release.properties"), "").unwrap();
+    fs::write(
+        res.join("bootstrap.properties"),
+        "spring.profiles.group.night[0]=db\n#---\nspring.config.activate.on-profile=batch\n",
+    )
+    .unwrap();
+    fs::write(res.join("config/application-test.yaml"), "").unwrap();
+    // Not profiles: a filtered name, a backup, and unrelated files.
+    for name in [
+        "application-@env@.yml",
+        "application-old.yml.bak",
+        "applications-x.yml",
+        "logback-dev.xml",
+    ] {
+        fs::write(res.join(name), "").unwrap();
+    }
+
+    let (profiles, active) = profiles_of("java_maven", root, root, "");
+    assert_eq!(
+        profiles,
+        "batch dev eu legacy local night pre-release prod production staging test us"
+    );
+    assert_eq!(active, "dev local");
+}
+
+#[test]
+fn profiles_come_from_the_module_the_service_runs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let config = |module: &str, profile: &str| {
+        let dir = root.join(module).join("src/main/resources");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(format!("application-{profile}.yml")), "").unwrap();
+    };
+    config("gateway", "gw");
+    config("services/user", "user");
+    config("libs/moved", "moved");
+    fs::write(
+        root.join("pom.xml"),
+        "<project><modules><module>gateway</module><module>services</module></modules></project>",
+    )
+    .unwrap();
+    fs::write(
+        root.join("services/pom.xml"),
+        "<project><artifactId>services</artifactId><modules><module>user</module></modules></project>",
+    )
+    .unwrap();
+    fs::write(
+        root.join("services/user/pom.xml"),
+        "<project><artifactId>user-service</artifactId></project>",
+    )
+    .unwrap();
+    fs::write(
+        root.join("settings.gradle"),
+        "include ':gateway', ':services:user', ':api'\nproject(':api').projectDir = file('libs/moved')\n",
+    )
+    .unwrap();
+
+    let of = |kind: &str, module: &str| profiles_of(kind, root, root, module).0;
+    assert_eq!(of("java_maven", "gateway"), "gw");
+    assert_eq!(of("java_maven", "services/user"), "user");
+    assert_eq!(of("java_maven", "user-service"), "user");
+    assert_eq!(of("java_maven", ""), "");
+    assert_eq!(of("java_gradle", ":services:user"), "user");
+    assert_eq!(of("java_gradle", "user"), "user");
+    assert_eq!(of("java_gradle", ":api"), "moved");
+
+    let target = root.join("gateway/target");
+    fs::create_dir_all(target.join("config")).unwrap();
+    fs::write(target.join("config/application-ops.yml"), "").unwrap();
+    assert_eq!(profiles_of("java_jar", root, &target, "").0, "gw ops");
+    assert_eq!(profiles_of("java_jar", root, &root.join("none"), "").0, "");
+}

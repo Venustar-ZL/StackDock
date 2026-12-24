@@ -212,6 +212,24 @@ pub struct ScannedServiceCandidate {
     pub runtime_id: Option<String>,
 }
 
+/// Where to look for the Spring profiles of a service, saved or still being filled in.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SpringProfilesQuery {
+    pub kind: String,
+    pub root_dir: String,
+    #[serde(default)]
+    pub working_dir: String,
+    #[serde(default)]
+    pub module_name: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct SpringProfiles {
+    pub profiles: Vec<String>,
+    /// Active when the service sets none: what the project's own configuration says.
+    pub active: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanResult {
     pub suggested_project_name: String,

@@ -354,6 +354,7 @@ pub fn run() {
             commands::update_project,
             commands::delete_project,
             commands::scan_directory,
+            commands::list_spring_profiles,
             commands::rescan_project,
             commands::export_project_bundle,
             commands::preview_project_bundle,

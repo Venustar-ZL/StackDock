@@ -16,6 +16,7 @@ import { formatMemoryMb } from '../../utils/memory';
 import { JdkQuickMenu } from './JdkQuickMenu';
 import { BuildActionMenu } from './BuildActionMenu';
 import { BranchMenu } from './BranchMenu';
+import { ProfileMenu } from './ProfileMenu';
 import { serviceBranch } from '../../utils/branches';
 import { ServiceMore } from './ServiceMore';
 import { useI18n } from '../../i18n';
@@ -37,6 +38,7 @@ export function Header(props: DockState) {
     handleQuickSwitchJdk,
     handleUsePort,
     handleSwitchBranch,
+    handleSwitchProfile,
     services,
     activeUrls,
     phaseOf,
@@ -158,13 +160,13 @@ export function Header(props: DockState) {
                       </span>
                     </>
                   )}
-                {!isSelectedRunning && selectedService.spring_profile && (
-                  <>
-                    <span className="shrink-0">·</span>
-                    <span className="max-w-[45%] truncate font-mono-code text-2xs text-[var(--ds-fg-2)]">
-                      profile:{selectedService.spring_profile}
-                    </span>
-                  </>
+                {selectedService.kind.startsWith('java_') && (
+                  <ProfileMenu
+                    key={`profile-${selectedService.id}`}
+                    service={selectedService}
+                    running={isSelectedRunning}
+                    onSelect={handleSwitchProfile}
+                  />
                 )}
                 {!isSelectedRunning &&
                   selectedSnap?.exit_code !== null &&

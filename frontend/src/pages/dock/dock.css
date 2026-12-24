@@ -103,6 +103,20 @@
   }
 }
 
+/* The profile can be switched here, while the monitor tab shows the uptime too. */
+@container detail (width < 760px) {
+  .service-heading:has(.service-profile) :is(.service-branch-dot, .service-uptime) {
+    display: none;
+  }
+}
+
+/* Below that, the buttons move to a line of their own. */
+@container detail (550px <= width < 620px) {
+  .service-profile {
+    display: none;
+  }
+}
+
 @container detail (width < 660px) {
   /* Without an address nothing is left in front of the branch. */
   .service-branch-dot,

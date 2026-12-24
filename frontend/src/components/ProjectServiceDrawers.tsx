@@ -23,6 +23,7 @@ import {
 import { useI18n } from '../i18n';
 import { IS_MAC } from '../utils/platform';
 import { runtimeKind } from '../utils/runtimes';
+import { SpringProfileField } from './SpringProfileField';
 import { ToolchainSelect } from './ToolchainSelect';
 
 export function ProjectDrawer({
@@ -798,12 +799,16 @@ export function NewServiceDrawer({
                   ))}
                 </SelectField>
               </FieldLabel>
-              <FieldLabel label="Spring Profile">
-                <input
+              <FieldLabel label="Spring Profile" hint={t('profile.multiple')}>
+                <SpringProfileField
                   value={springProfile}
-                  onChange={(e) => setSpringProfile(e.target.value)}
-                  placeholder="dev / local"
-                  className={`${inputClass} font-mono-code`}
+                  onChange={setSpringProfile}
+                  query={{
+                    kind,
+                    root_dir: rootDir,
+                    working_dir: workingDir,
+                    module_name: moduleName,
+                  }}
                 />
               </FieldLabel>
             </div>

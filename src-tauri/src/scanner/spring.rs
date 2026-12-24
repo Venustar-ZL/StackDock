@@ -51,6 +51,24 @@ pub(crate) fn clean_config_scalar(raw: &str) -> Option<String> {
 
 /// Indentation-aware YAML path lookup supporting nested blocks, dotted keys, and multi-document YAML.
 pub(crate) fn extract_yaml_value(content: &str, target_path: &[&str]) -> Option<String> {
+    let mut found = None;
+    visit_yaml(content, &mut |path, value| {
+        if found.is_none()
+            && path.len() == target_path.len()
+            && path
+                .iter()
+                .zip(target_path)
+                .all(|(a, b)| a.eq_ignore_ascii_case(b))
+        {
+            found = clean_config_scalar(value);
+        }
+    });
+    found
+}
+
+/// Calls `visit` with the path and raw value of every key, in order. A key that only opens a block
+/// has an empty value.
+pub(super) fn visit_yaml(content: &str, visit: &mut dyn FnMut(&[&str], &str)) {
     let mut stack: Vec<(usize, String)> = Vec::new();
 
     for raw_line in content.lines() {
@@ -97,32 +115,36 @@ pub(crate) fn extract_yaml_value(content: &str, target_path: &[&str]) -> Option<
         }
 
         let val_str = raw_val.trim();
+        let mut full_path: Vec<&str> = stack.iter().map(|(_, k)| k.as_str()).collect();
+        full_path.extend(key_parts.iter().map(String::as_str));
+        visit(&full_path, val_str);
         if val_str.is_empty() {
             for (idx, part) in key_parts.into_iter().enumerate() {
                 stack.push((indent + idx, part));
             }
-            continue;
-        }
-
-        let mut full_path: Vec<&str> = stack.iter().map(|(_, k)| k.as_str()).collect();
-        for part in &key_parts {
-            full_path.push(part.as_str());
-        }
-        if full_path.len() == target_path.len()
-            && full_path
-                .iter()
-                .zip(target_path.iter())
-                .all(|(a, b)| a.eq_ignore_ascii_case(b))
-        {
-            if let Some(clean) = clean_config_scalar(val_str) {
-                return Some(clean);
-            }
         }
     }
-    None
 }
 
 fn extract_properties_value(content: &str, key: &str) -> Option<String> {
+    let target: Vec<&str> = key.split('.').collect();
+    let mut found = None;
+    visit_properties(content, &mut |path, value| {
+        if found.is_none()
+            && path.len() == target.len()
+            && path
+                .iter()
+                .zip(&target)
+                .all(|(a, b)| a.eq_ignore_ascii_case(b))
+        {
+            found = clean_config_scalar(value);
+        }
+    });
+    found
+}
+
+/// Calls `visit` with the path and raw value of every property, in order.
+pub(super) fn visit_properties(content: &str, visit: &mut dyn FnMut(&[&str], &str)) {
     for raw_line in content.lines() {
         let trimmed = raw_line.trim();
         if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('!') {
@@ -132,16 +154,12 @@ fn extract_properties_value(content: &str, key: &str) -> Option<String> {
         let Some((k, v)) = split else {
             continue;
         };
-        if k.trim().eq_ignore_ascii_case(key) {
-            if let Some(clean) = clean_config_scalar(v) {
-                return Some(clean);
-            }
-        }
+        let path: Vec<&str> = k.trim().split('.').collect();
+        visit(&path, v.trim());
     }
-    None
 }
 
-fn read_spring_kv(content: &str, is_yaml: bool, path: &[&str]) -> Option<String> {
+pub(super) fn read_spring_kv(content: &str, is_yaml: bool, path: &[&str]) -> Option<String> {
     if is_yaml {
         extract_yaml_value(content, path)
     } else {
