@@ -408,6 +408,18 @@ mod tests {
                 .await
                 .unwrap();
         }
+        let logged = async |text: &str| {
+            for _ in 0..200 {
+                let logs = state.processes.get_logs(&api, None);
+                if logs.iter().any(|l| l.stream == "stdout" && l.text == text) {
+                    return true;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            false
+        };
+        // Node has to read the script before the file is changed below.
+        let started = logged("from main").await;
         let pid = |id: &str| state.processes.get_snapshot(id).pid;
         let (api_pid, outside_pid) = (pid(&api), pid(&outside));
         let running = working_tree(&state, &idle).unwrap().1;
@@ -420,25 +432,17 @@ mod tests {
 
         // Asked for through a service that is not running itself.
         let switched = switch_working_tree(&state, &idle, "dev", true).await;
-        let logged = |text: &str| {
-            let logs = state.processes.get_logs(&api, None);
-            logs.iter().any(|l| l.stream == "stdout" && l.text == text)
-        };
-        for _ in 0..200 {
-            if logged("from dev") {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        }
+        let restarted = logged("from dev").await;
         let (new_pid, branch) = (pid(&api), state.processes.get_snapshot(&api).git_branch);
         let (outside_after, idle_after) = (pid(&outside), pid(&idle));
         state.processes.stop_all_blocking();
+        assert!(started);
         assert_eq!(running.len(), 1);
         assert_eq!(running[0].id, api);
         assert!(refused.is_err());
         assert_eq!(after_refusal, api_pid);
         assert!(switched.is_ok(), "{switched:?}");
-        assert!(logged("from dev") && new_pid.is_some() && new_pid != api_pid);
+        assert!(restarted && new_pid.is_some() && new_pid != api_pid);
         assert_eq!(branch.as_deref(), Some("dev"));
         assert_eq!(outside_after, outside_pid);
         assert_eq!(idle_after, None);
