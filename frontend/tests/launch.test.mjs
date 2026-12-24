@@ -77,11 +77,13 @@ test('memory switches to GB once MB gets hard to read', () => {
 
 const line = (seq, level, text = '', stream = 'stdout') => ({ seq, level, text, stream });
 
-test('error navigation treats a stack trace as one error and wraps around', () => {
+test('error navigation stops at every counted error, skips stack traces and wraps around', () => {
   const logs = [line(1, 'info'), line(2, 'error'), line(3, 'error'), line(4, 'info'), line(5, 'error')];
   assert.equal(nextError(logs, null, -1), 5);
-  assert.equal(nextError(logs, 5, -1), 2);
-  assert.equal(nextError(logs, 2, 1), 5);
+  assert.equal(nextError(logs, 5, -1), 3);
+  assert.equal(nextError(logs, 3, -1), 2);
+  assert.equal(nextError(logs, 2, 1), 3);
+  assert.equal(nextError(logs, 3, 1), 5);
   assert.equal(nextError(logs, 5, 1), 2);
   assert.equal(nextError([line(1, 'info')], null, 1), null);
   const trace = { ...line(6, 'error'), detail: true };

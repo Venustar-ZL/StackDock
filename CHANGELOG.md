@@ -10,6 +10,7 @@
 - 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。服务同时监听多个端口且无法判断时，可以直接选择。
 - 预期端口输入框旁说明它的用途，它不会改变服务实际使用的端口。
 - 错误的堆栈与错误归为一组：筛选「错误」时能看到完整堆栈，一个错误只计一次。
+- 「上一个错误」和「下一个错误」逐个停在每个错误上，不再跳过紧挨着的错误。
 - 启动失败的提示写明是哪个程序占用了端口，可以直接处理并重新启动。列表中失败的服务直接显示启动按钮。
 - 左下角显示启动进度。整组启动时，项目名称不再被挤掉。
 - 修复默认窗口宽度下分支名被遮住、窄窗口中「更多操作」按钮空白的问题，较长的服务名不再折成两行。
@@ -28,6 +29,7 @@
 - When the ports differ, the service page shows both and can set the expected port to the actual one. If the service listens on several ports and none stands out, you can choose one there.
 - The expected port field now explains what it is for. It does not change the port the service uses.
 - A stack trace now belongs to its error: the Error filter shows the whole trace, and one error counts once.
+- The previous and next error arrows stop at every error instead of skipping those printed right after another.
 - When a start fails because of a port, the hint names the program holding it and lets you deal with it and start again. Failed services show their start button in the list.
 - The sidebar shows how far a launch has got, and project names are no longer squeezed out while a group starts.
 - Fixed the branch being cut off at the default window width and the blank "More actions" button in narrow windows. Long service names stay on one line.
