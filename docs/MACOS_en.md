@@ -4,13 +4,13 @@
 
 ## 1. Choose the right download
 
-Open **Apple menu  → About This Mac**. StackDock needs macOS 11 or later. Download the `aarch64` image if **Chip** shows an Apple M-series chip, or the `x64` image if **Processor** shows Intel. The v0.6.0 Mac build has had a basic hands-on check. In-app updates have only been verified with a real upgrade on Windows.
+Open **Apple menu  → About This Mac**. StackDock needs macOS 11 or later. Download the `aarch64` image if **Chip** shows an Apple M-series chip, or the `x64` image if **Processor** shows Intel. On macOS, the new features in v0.7.0 have only been through automated tests and have not been checked by hand (v0.6.0 had a basic hands-on check). In-app updates have only been verified with a real upgrade on Windows.
 
-| Download from [v0.6.0](https://github.com/Venustar-ZL/StackDock/releases/tag/v0.6.0) | Purpose |
+| Download from [v0.7.0](https://github.com/Venustar-ZL/StackDock/releases/tag/v0.7.0) | Purpose |
 | --- | --- |
-| [StackDock_0.6.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_aarch64.dmg) | Apple Silicon disk image |
-| [StackDock_0.6.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64.dmg) | Intel disk image |
-| [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt) | Checksums for this release |
+| [StackDock_0.7.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_aarch64.dmg) | Apple Silicon disk image |
+| [StackDock_0.7.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_x64.dmg) | Intel disk image |
+| [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/SHA256SUMS.txt) | Checksums for this release |
 
 ## 2. Verify the download
 
@@ -18,14 +18,14 @@ Save the image and the checksum list in the same directory. If you used Download
 
 ```bash
 cd ~/Downloads
-grep -F '  StackDock_0.6.0_aarch64.dmg' SHA256SUMS.txt | shasum -a 256 -c -
+grep -F '  StackDock_0.7.0_aarch64.dmg' SHA256SUMS.txt | shasum -a 256 -c -
 ```
 
-Look for `StackDock_0.6.0_aarch64.dmg: OK`. If there is no output, a file is missing, or the check fails, stop and check the source, version and filenames. A matching checksum only confirms that the file matches the published list.
+Look for `StackDock_0.7.0_aarch64.dmg: OK`. If there is no output, a file is missing, or the check fails, stop and check the source, version and filenames. A matching checksum only confirms that the file matches the published list.
 
 ## 3. Install and open the app
 
-The v0.6.0 app uses ad hoc signing and has no Apple notarization. macOS may say it cannot verify the developer or check for malware when you first launch it, so you may need to allow it once. The DMG itself is unsigned and should normally open directly. Verify the source and checksum first. Follow [Apple’s instructions](https://support.apple.com/en-us/102445) only if you trust this build and accept the risk.
+The v0.7.0 app uses ad hoc signing and has no Apple notarization. macOS may say it cannot verify the developer or check for malware when you first launch it, so you may need to allow it once. The DMG itself is unsigned and should normally open directly. Verify the source and checksum first. Follow [Apple’s instructions](https://support.apple.com/en-us/102445) only if you trust this build and accept the risk.
 
 1. Open the DMG. If macOS blocks it, close the message and go to **System Settings → Privacy & Security**. Find the DMG file name in the Security section, click **Open Anyway** and confirm.
 2. In the opened image, drag **StackDock** into **Applications**. Wait for copying to finish, then eject the image.

@@ -12,7 +12,7 @@
 
 从[官方发布页](https://github.com/Venustar-ZL/StackDock/releases)下载程序和同一版本的 `SHA256SUMS.txt`。请核对文件名和完整的 SHA-256。校验和可以发现文件差异，无法单独证明发布者身份。
 
-- **macOS** 的 v0.6.0 分别提供 Apple Silicon 和 Intel 镜像。应用使用 ad hoc 签名，镜像未签名，两者都没有 Developer ID 签名和 Apple 公证。即使 `codesign --verify` 通过，Gatekeeper 仍可能阻止打开。请参阅[安装及首次打开](docs/MACOS.md)。
+- **macOS** 的 v0.7.0 分别提供 Apple Silicon 和 Intel 镜像。应用使用 ad hoc 签名，镜像未签名，两者都没有 Developer ID 签名和 Apple 公证。即使 `codesign --verify` 通过，Gatekeeper 仍可能阻止打开。请参阅[安装及首次打开](docs/MACOS.md)。
 - **Windows** 的便携程序和安装包均未签名，SmartScreen 可能显示提示。校验方法见[下载与安装](README.md#下载与安装)。
 - 如果来源不明、校验不符，或系统报告文件已损坏或含恶意软件，请停止安装。不要关闭系统安全检查。
 
@@ -39,4 +39,4 @@ Local MCP (macOS and Windows) is off by default. Once enabled, any process of th
 
 StackDock asks `api.github.com` for a stable release once a day without sending projects, settings or logs. Turn this off under Settings → Software update. It downloads an update from GitHub only after you confirm, and installs it only if its signature and version match the built-in public key. Builds without a built-in key and the Windows portable build only link to the release page.
 
-Download files and `SHA256SUMS.txt` from the [same official release](https://github.com/Venustar-ZL/StackDock/releases). SHA-256 checksums verify file consistency but cannot establish publisher identity on their own. Windows builds are unsigned. The [macOS v0.6.0 builds](docs/MACOS_en.md) for Apple Silicon and Intel use an ad hoc signature on the app and leave the disk image unsigned. They have no Developer ID signature or Apple notarization. Gatekeeper can block them even when signature integrity checks pass. Stop if the source is uncertain, the hash differs, or the OS reports damage or malware. Keep system security checks enabled.
+Download files and `SHA256SUMS.txt` from the [same official release](https://github.com/Venustar-ZL/StackDock/releases). SHA-256 checksums verify file consistency but cannot establish publisher identity on their own. Windows builds are unsigned. The [macOS v0.7.0 builds](docs/MACOS_en.md) for Apple Silicon and Intel use an ad hoc signature on the app and leave the disk image unsigned. They have no Developer ID signature or Apple notarization. Gatekeeper can block them even when signature integrity checks pass. Stop if the source is uncertain, the hash differs, or the OS reports damage or malware. Keep system security checks enabled.

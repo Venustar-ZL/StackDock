@@ -82,7 +82,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ## 核心能力
 
 ### 1. 全栈项目扫描与多模块托管
-- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR（v0.7.0 起选择文件即可创建服务）；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库；Spring Profile 可从项目配置文件列出的名称中选择（v0.7.0 起）。
+- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR（选择文件即可创建服务）；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库；Spring Profile 可从项目配置文件列出的名称中选择。
 - **Node.js 前端**：自动识别 `pnpm` / `yarn` / `npm` / `bun` 脚本与常见开发端口。
 - **Python 服务**：一等支持 **FastAPI / Uvicorn、Django、Flask、Streamlit 与自定义 Python 脚本**；启动时自动激活项目 `.venv` / `venv` / `.conda` 虚拟环境，也可为项目或服务指定 Conda 环境并运行其激活脚本，注入 `PYTHONUNBUFFERED=1`、`PYTHONUTF8=1` 与彩色输出，并修正 Uvicorn `stderr` 的 `INFO:` 日志级别归类。
 - **Go 服务**：读取 `go.mod` / `go.work`，为每个 `package main` 生成 `go run` 启动项，识别 Gin、Echo、Fiber、Kratos、go-zero 等框架和常见端口配置；源码或 `go.mod` 变更后提示重启，并正确归类标准库 `log`、`slog`、zap 写到 `stderr` 的日志级别。
@@ -104,8 +104,8 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ### 4. 高吞吐日志终端、架构洞察与桌面体验
 - **虚拟化日志终端**：每服务独立有界环形缓冲（默认 3,000 行，可调至 20,000 行；正文上限 4 MiB，单行 64 KiB 截断）、50ms 批处理按需推流、UTF-8 优先 + GBK 回退自动解码防中文乱码、ANSI 色彩、`Ctrl+F`（macOS 用 `⌘F`）关键词/级别检索、上一个/下一个错误跳转、聚合日志与 TraceId 筛选、独立的日志主题、`localhost:PORT` 一键打开浏览器、日志导出。
 - **架构概览与变更检测**：可视化展示多模块依赖拓扑、中间件（MySQL / Redis / Nacos / Kafka / LLM 等）与精简目录树；自动检测本模块及传递依赖模块的源码、构建文件或产物 JAR 变更并提示重启。
-- **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。点击服务页的分支名可以切换本地分支，并按需重启同一仓库中正在运行的服务（v0.7.0 起）。
-- **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。在应用内启动服务前会检查预期端口，被占用时先显示占用者，由你决定是否结束它（v0.7.0 起）。
+- **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。点击服务页的分支名可以切换本地分支，并按需重启同一仓库中正在运行的服务。
+- **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。在应用内启动服务前会检查预期端口，被占用时先显示占用者，由你决定是否结束它。
 - **本机 MCP（可选，Windows 需 v0.6.0 或更高版本）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcp可选)。
 - **托盘 / 菜单栏菜单**：列出每个服务及其状态，不打开窗口也能启动、停止、重启服务或在浏览器中打开。
 - **应用内更新**：每天自动检查一次正式版（可关闭）。安装版确认后即可在应用内下载、校验签名、安装并重新打开，便携版跳转到发布页下载。v0.5.0 及更早版本需要手动升级一次。
@@ -115,16 +115,14 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 
 ## 下载与安装
 
-> 当前源码为 v0.7.0 候选版。下方下载链接仍指向 v0.6.0 正式版，其中不含切换 Git 分支、启动前检查端口占用、Spring Profile 下拉选择和选择 JAR 创建服务。详见[版本记录](CHANGELOG.md)。
-
-从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.6.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt)。
+从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.7.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/SHA256SUMS.txt)。
 
 | 平台 | 文件 | 操作 |
 | --- | --- | --- |
-| macOS 11+ · Apple Silicon | [StackDock_0.6.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_aarch64.dmg) | 打开镜像，拖入「应用程序」。请先读[校验和首次打开指南](docs/MACOS.md) |
-| macOS 11+ · Intel | [StackDock_0.6.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64.dmg) | 同上 |
-| Windows 10/11 x64 · 便携版 | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/stackdock.exe) | 双击启动 |
-| Windows 10/11 x64 · 安装版 | [StackDock_0.6.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64-setup.exe) | 按简体中文或英文向导安装 |
+| macOS 11+ · Apple Silicon | [StackDock_0.7.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_aarch64.dmg) | 打开镜像，拖入「应用程序」。请先读[校验和首次打开指南](docs/MACOS.md) |
+| macOS 11+ · Intel | [StackDock_0.7.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_x64.dmg) | 同上 |
+| Windows 10/11 x64 · 便携版 | [stackdock.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/stackdock.exe) | 双击启动 |
+| Windows 10/11 x64 · 安装版 | [StackDock_0.7.0_x64-setup.exe](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_x64-setup.exe) | 按简体中文或英文向导安装 |
 
 **macOS** 使用 ad hoc 签名，未经 Apple 公证，首次打开可能受 Gatekeeper 限制。请按「关于本机」显示的芯片选择镜像：M 系列选 `aarch64`，Intel 选 `x64`。
 
@@ -132,7 +130,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 
 ```powershell
 Get-FileHash .\stackdock.exe -Algorithm SHA256
-Get-FileHash .\StackDock_0.6.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\StackDock_0.7.0_x64-setup.exe -Algorithm SHA256
 ```
 
 ## 首次运行
@@ -148,8 +146,8 @@ Get-FileHash .\StackDock_0.6.0_x64-setup.exe -Algorithm SHA256
 
 ## 平台支持与项目边界
 
-- v0.6.0 提供 Windows 10/11 x64、macOS Apple Silicon 和 macOS Intel 安装包。macOS 最低系统版本设为 11.0，实机测试环境见[性能记录](docs/PERFORMANCE.md)。
-- v0.6.0 的 Mac 版在实机上做过基本试用，应用内更新只在 Windows 上实际升级验证过。Linux 尚未实机验证，本版未提供安装包。可在 [#1](https://github.com/Venustar-ZL/StackDock/issues/1) 反馈需求。
+- v0.7.0 提供 Windows 10/11 x64、macOS Apple Silicon 和 macOS Intel 安装包。macOS 最低系统版本设为 11.0，实机测试环境见[性能记录](docs/PERFORMANCE.md)。
+- v0.7.0 在 Mac 上的新功能只经过自动化测试，尚未在实机上人工检查（v0.6.0 做过基本试用）。应用内更新只在 Windows 上实际升级验证过。Linux 尚未实机验证，本版未提供安装包。可在 [#1](https://github.com/Venustar-ZL/StackDock/issues/1) 反馈需求。
 - **明确非目标**：不做代码编辑器、Git 客户端、JVM 断点调试器，不做容器/K8s 编排，也不向业务仓库注入配置文件。
 - **已知限制**：
   - 带自定义 `doFirst` / `doLast` / `finalizedBy`、使用 Java 8 运行、声明 `mainModule` 或单命令启动多应用的 Gradle 任务仍回退由 Gradle 直接启动，停止时直接结束进程树。

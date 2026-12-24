@@ -4,13 +4,13 @@
 
 ## 1. 选择安装包
 
-在苹果菜单  中打开「关于本机」，确认系统为 macOS 11 或更高版本。「芯片」一栏显示 Apple M 系列时下载 `aarch64` 镜像，「处理器」一栏显示 Intel 时下载 `x64` 镜像。v0.6.0 的 Mac 版在实机上做过基本试用，应用内更新只在 Windows 上实际升级验证过。
+在苹果菜单  中打开「关于本机」，确认系统为 macOS 11 或更高版本。「芯片」一栏显示 Apple M 系列时下载 `aarch64` 镜像，「处理器」一栏显示 Intel 时下载 `x64` 镜像。v0.7.0 在 Mac 上的新功能只经过自动化测试，尚未在实机上人工检查（v0.6.0 做过基本试用）。应用内更新只在 Windows 上实际升级验证过。
 
-| 从 [v0.6.0 发布页](https://github.com/Venustar-ZL/StackDock/releases/tag/v0.6.0) 下载 | 用途 |
+| 从 [v0.7.0 发布页](https://github.com/Venustar-ZL/StackDock/releases/tag/v0.7.0) 下载 | 用途 |
 | --- | --- |
-| [StackDock_0.6.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_aarch64.dmg) | Apple Silicon 安装镜像 |
-| [StackDock_0.6.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/StackDock_0.6.0_x64.dmg) | Intel 安装镜像 |
-| [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt) | 同一版本的校验清单 |
+| [StackDock_0.7.0_aarch64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_aarch64.dmg) | Apple Silicon 安装镜像 |
+| [StackDock_0.7.0_x64.dmg](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/StackDock_0.7.0_x64.dmg) | Intel 安装镜像 |
+| [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.7.0/SHA256SUMS.txt) | 同一版本的校验清单 |
 
 ## 2. 核对文件
 
@@ -18,14 +18,14 @@
 
 ```bash
 cd ~/Downloads
-grep -F '  StackDock_0.6.0_aarch64.dmg' SHA256SUMS.txt | shasum -a 256 -c -
+grep -F '  StackDock_0.7.0_aarch64.dmg' SHA256SUMS.txt | shasum -a 256 -c -
 ```
 
-应看到 `StackDock_0.6.0_aarch64.dmg: OK`。若无输出、提示找不到文件或校验失败，请停止安装，检查下载来源、版本和文件名。校验和只能确认文件与清单一致。
+应看到 `StackDock_0.7.0_aarch64.dmg: OK`。若无输出、提示找不到文件或校验失败，请停止安装，检查下载来源、版本和文件名。校验和只能确认文件与清单一致。
 
 ## 3. 安装和首次打开
 
-v0.6.0 的应用使用 ad hoc 签名，未经 Apple 公证。首次启动时，系统可能提示无法验证开发者或无法检查恶意软件，需要放行一次。DMG 本身未签名，通常可以直接打开。请先确认下载来源和校验结果，只有在你信任该版本且接受风险时，才按 [Apple 官方指引](https://support.apple.com/zh-cn/102445)放行。
+v0.7.0 的应用使用 ad hoc 签名，未经 Apple 公证。首次启动时，系统可能提示无法验证开发者或无法检查恶意软件，需要放行一次。DMG 本身未签名，通常可以直接打开。请先确认下载来源和校验结果，只有在你信任该版本且接受风险时，才按 [Apple 官方指引](https://support.apple.com/zh-cn/102445)放行。
 
 1. 双击 DMG。如果被拦截，先关闭提示，再打开「系统设置 → 隐私与安全性」，在安全性区域找到这个 DMG 的文件名，点「仍要打开」并确认。
 2. 在打开的镜像中，把 **StackDock** 拖到 **Applications（应用程序）**。复制完成后推出镜像。
