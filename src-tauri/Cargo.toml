@@ -61,6 +61,7 @@ keyring = { version = "3", features = ["sync-secret-service"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+shlex = "2"
 
 [[test]]
 name = "mcp"
