@@ -13,7 +13,7 @@ pub mod mcp;
 pub mod models;
 mod notifications;
 #[cfg(windows)]
-mod page_sleep;
+mod page_rest;
 pub mod ports;
 pub mod process;
 pub mod rescan;
@@ -331,10 +331,14 @@ pub fn run() {
                 }
             }
             #[cfg(windows)]
-            WindowEvent::Resized(_) if window.label() == "main" => page_sleep::follow(window),
+            WindowEvent::Resized(_) if window.label() == "main" => page_rest::resized(window),
+            #[cfg(windows)]
+            WindowEvent::Focused(focused) if window.label() == "main" => {
+                page_rest::focused(window, *focused)
+            }
             WindowEvent::Destroyed if window.label() == "main" => {
                 #[cfg(windows)]
-                page_sleep::reset();
+                page_rest::reset();
                 config_guard::reset(window);
                 let st = window.state::<Arc<AppState>>();
                 st.processes.pause_logs(true);
