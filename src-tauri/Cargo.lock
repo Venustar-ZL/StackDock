@@ -3728,6 +3728,8 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "webview2-com",
+ "windows-core",
  "windows-sys 0.59.0",
  "zip",
 ]

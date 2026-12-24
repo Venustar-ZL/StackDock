@@ -136,7 +136,7 @@ export function ServiceIconBadge({
           <StatusDot
             tone={statusTone}
             size="sm"
-            pulse={status === 'running' || status === 'starting'}
+            pulse={status === 'starting'}
           />
         </span>
       )}

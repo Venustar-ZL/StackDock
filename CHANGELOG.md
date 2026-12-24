@@ -1,5 +1,15 @@
 # 版本记录 · Changelog
 
+## 未发布
+
+- 降低服务运行时的 CPU 和显卡占用。运行中的服务改用静态圆点，窗口不再为它不停重绘。启动中的服务仍有动态提示。
+- 在 Windows 上，窗口最小化约 10 秒后界面进入休眠，约 40 秒时已把大部分内存还给系统，还原时立即恢复。服务、通知和托盘菜单不受影响，还原后显示最新状态和日志。
+
+### English
+
+- Lower CPU and GPU use while services run. Running services now have a still dot, so the window is no longer redrawn all the time for it. Services that are starting keep their animation.
+- On Windows, the page goes to sleep about 10 seconds after the window is minimized. Most of its memory is back with the system after about 40 seconds. It wakes at once when the window is restored. Services, notifications and the tray menu keep working, and the page shows the latest state and logs when it wakes.
+
 ## 0.7.0 · 2026-12-24
 
 - 点击服务页的分支名可以切换本地分支。切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。有未提交的修改时不切换，也不会自动暂存或丢弃修改。

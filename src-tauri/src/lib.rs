@@ -12,6 +12,8 @@ pub mod inspector;
 pub mod mcp;
 pub mod models;
 mod notifications;
+#[cfg(windows)]
+mod page_sleep;
 pub mod ports;
 pub mod process;
 pub mod rescan;
@@ -328,7 +330,11 @@ pub fn run() {
                     tray::sync_window_background(window.app_handle(), *theme);
                 }
             }
+            #[cfg(windows)]
+            WindowEvent::Resized(_) if window.label() == "main" => page_sleep::follow(window),
             WindowEvent::Destroyed if window.label() == "main" => {
+                #[cfg(windows)]
+                page_sleep::reset();
                 config_guard::reset(window);
                 let st = window.state::<Arc<AppState>>();
                 st.processes.pause_logs(true);

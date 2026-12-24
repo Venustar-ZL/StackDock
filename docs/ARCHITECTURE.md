@@ -87,6 +87,8 @@ Rust 先尝试 UTF-8 解码，遇到非法字节回退 GBK。每个服务使用�
 
 [日志订阅](../frontend/src/hooks/useServiceLogs.ts)通过 `watch_logs` 提交各服务已收到的最后序号，拉取历史记录并合并 `service-logs-batch` 增量。[前端合并逻辑](../frontend/src/utils/logs.ts)按服务和序号处理重复、迟到及已清空的数据。批次的 `evicted` 表示有日志因超出上限被淘汰，用户主动清空不计入，界面据此提示更早的日志已清理。
 
+在 Windows 上，窗口最小化 10 秒后，[页面休眠逻辑](../src-tauri/src/page_sleep.rs)隐藏并挂起 WebView，同时暂停日志推送。Rust 继续读取服务输出，还原窗口后页面从上次的位置补取日志。
+
 启用关闭到托盘时，[窗口生命周期逻辑](../src-tauri/src/lib.rs)释放 WebView，Rust 继续读取服务输出。通过[托盘 / 菜单栏](../src-tauri/src/tray.rs)或 macOS Dock 图标重新打开窗口后，只能恢复环形缓冲中尚未淘汰的日志。需要长期留存时请及时导出。
 
 ## 修改后如何验证
