@@ -175,7 +175,7 @@ impl ProcessManager {
                 (ServiceRuntimeSnapshot::stopped(service_id), false, None)
             }
         };
-        drop(old_active);
+        exit::finish_output(old_active).await;
 
         if finalized {
             let svc_name = db.get_service(service_id).ok().flatten().map(|s| s.name);
@@ -196,8 +196,9 @@ impl ProcessManager {
                 );
             }
             self.flush_pending_logs();
-            self.record_final_log_stats(run_id, &mut final_snap);
-            self.emit_status(&final_snap);
+            if self.record_final_log_stats(run_id, &mut final_snap) {
+                self.emit_status(&final_snap);
+            }
             self.emit("state-changed", json!({ "kind": "process_stopped" }));
         }
         Ok(final_snap)

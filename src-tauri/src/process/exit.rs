@@ -12,6 +12,18 @@ pub(super) struct ExitMonitor {
     pub chain_after: Option<ChainStartContext>,
     pub retry: Option<ChainStartContext>,
 }
+
+/// Lets go of an ended process tree and waits for its last lines, so that they are counted and
+/// come before the note about the exit. Whatever is left of the tree is ended first; a process
+/// that got away may keep the pipe open, so the wait is limited.
+pub(super) async fn finish_output(process: Option<RunningProcess>) {
+    let Some(mut output) = process.map(|p| p.output) else {
+        return;
+    };
+    let read = async { while output.changed().await.is_ok() {} };
+    let _ = tokio::time::timeout(Duration::from_secs(1), read).await;
+}
+
 impl ExitMonitor {
     pub(super) fn watch(self, pm: Arc<ProcessManager>) {
         let Self {
@@ -79,7 +91,7 @@ impl ExitMonitor {
                 };
                 (Some((entry.snapshot.clone(), was_stopping)), old_active)
             };
-            drop(old_active);
+            finish_output(old_active).await;
 
             if let Some((mut snap, was_stopping)) = final_snap {
                 // Chain stage 2: if stage-1 build succeeded and wasn't cancelled, launch main service!
@@ -181,8 +193,9 @@ impl ExitMonitor {
 
                 pm.append_output(&sid, "system", msg.clone(), Some(run_id));
                 pm.flush_pending_logs();
-                pm.record_final_log_stats(run_id, &mut snap);
-                pm.emit_status(&snap);
+                if pm.record_final_log_stats(run_id, &mut snap) {
+                    pm.emit_status(&snap);
+                }
                 pm.emit("state-changed", json!({ "kind": "process_exited" }));
 
                 let act_level = if snap.status == "crashed" {

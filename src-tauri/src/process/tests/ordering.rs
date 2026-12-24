@@ -226,6 +226,34 @@ async fn a_crash_leaves_the_final_error_count_and_no_address() {
     assert_eq!((cleared.total, cleared.error_count), (0, 0));
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn everything_a_service_printed_comes_before_the_note_about_its_exit() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Arc::new(Database::open_in_memory().unwrap());
+    let secrets: Arc<dyn SecretStore> = Arc::new(InMemorySecretStore::new());
+    let pm = ProcessManager::new(500, tmp.path().to_path_buf());
+    // Exits with a full pipe that is still to be read.
+    let script = "require('fs').writeSync(1, ('ERROR late' + ' .'.repeat(500) + '\\n').repeat(300)); process.exit(3)";
+    std::fs::write(tmp.path().join("run.cjs"), script).unwrap();
+    let service = test_service(&db, tmp.path(), "custom", "node run.cjs", "");
+    for _ in 0..5 {
+        pm.clear_logs(&service.id);
+        pm.start_service(&db, &secrets, &service.id).await.unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let stats = loop {
+            let snapshot = pm.get_snapshot(&service.id);
+            if let Some(stats) = snapshot.log_stats {
+                break stats;
+            }
+            assert!(Instant::now() < deadline, "{snapshot:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        };
+        let logs = pm.get_logs(&service.id, None);
+        assert!(logs.last().unwrap().text.contains("exit=3"));
+        assert_eq!(stats.error_count, 301);
+    }
+}
+
 #[tokio::test]
 async fn a_stopped_service_has_no_address() {
     let tmp = tempfile::tempdir().unwrap();

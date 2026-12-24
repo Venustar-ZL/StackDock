@@ -93,6 +93,8 @@ struct RunningProcess {
     handle: Arc<ProcessTreeHandle>,
     exit_rx: Mutex<Option<oneshot::Receiver<Option<i32>>>>,
     stop_done: Mutex<Option<tokio::sync::watch::Receiver<bool>>>,
+    /// Closed once everything the processes printed has been read.
+    output: tokio::sync::watch::Receiver<()>,
     started_at_sys: SystemTime,
     is_prebuild: bool,
     /// Set for Gradle services. Until this file exists, the tree is run by Gradle's daemon, which

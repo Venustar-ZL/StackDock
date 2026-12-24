@@ -102,6 +102,7 @@ impl ProcessManager {
         let stderr = child.stderr.take();
         let run_id = self.next_run_id.fetch_add(1, Ordering::AcqRel);
         let (exit_tx, exit_rx) = oneshot::channel::<Option<i32>>();
+        let (reading, output) = tokio::sync::watch::channel(());
         let started_at_sys = SystemTime::now();
 
         let snap = {
@@ -166,6 +167,7 @@ impl ProcessManager {
                 handle: Arc::clone(&tree_handle),
                 exit_rx: Mutex::new(Some(exit_rx)),
                 stop_done: Mutex::new(None),
+                output,
                 started_at_sys,
                 is_prebuild,
                 gradle_launch_script: (service.kind == "java_gradle").then_some(launch_script),
@@ -236,8 +238,10 @@ impl ProcessManager {
         if let Some(out) = stdout {
             let pm = Arc::clone(self);
             let sid = service.id.clone();
+            let reading = reading.clone();
             tokio::spawn(async move {
                 read_stream_lines(out, pm, (sid, "stdout", Some(run_id))).await;
+                drop(reading);
             });
         }
 
@@ -247,6 +251,7 @@ impl ProcessManager {
             let sid = service.id.clone();
             tokio::spawn(async move {
                 read_stream_lines(err, pm, (sid, "stderr", Some(run_id))).await;
+                drop(reading);
             });
         }
 
