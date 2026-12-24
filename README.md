@@ -82,7 +82,7 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ## 核心能力
 
 ### 1. 全栈项目扫描与多模块托管
-- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR（选择文件即可创建服务）；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库。
+- **Java 多模块**：原生支持 **Maven 多模块**（`-pl <module>` / `mvnw.cmd` / `./mvnw`）、**Gradle 多项目**（`:<module>:bootRun` / `gradlew.bat` / `./gradlew`）与可执行 JAR（v0.7.0 起选择文件即可创建服务）；自动识别 `spring.application.name`、启动类、COLA / DDD 分层模块与库模块，过滤不可启动的子库；Spring Profile 可从项目配置文件列出的名称中选择（v0.7.0 起）。
 - **Node.js 前端**：自动识别 `pnpm` / `yarn` / `npm` / `bun` 脚本与常见开发端口。
 - **Python 服务**：一等支持 **FastAPI / Uvicorn、Django、Flask、Streamlit 与自定义 Python 脚本**；启动时自动激活项目 `.venv` / `venv` / `.conda` 虚拟环境，也可为项目或服务指定 Conda 环境并运行其激活脚本，注入 `PYTHONUNBUFFERED=1`、`PYTHONUTF8=1` 与彩色输出，并修正 Uvicorn `stderr` 的 `INFO:` 日志级别归类。
 - **Go 服务**：读取 `go.mod` / `go.work`，为每个 `package main` 生成 `go run` 启动项，识别 Gin、Echo、Fiber、Kratos、go-zero 等框架和常见端口配置；源码或 `go.mod` 变更后提示重启，并正确归类标准库 `log`、`slog`、zap 写到 `stderr` 的日志级别。
@@ -104,8 +104,8 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ### 4. 高吞吐日志终端、架构洞察与桌面体验
 - **虚拟化日志终端**：每服务独立有界环形缓冲（默认 3,000 行，可调至 20,000 行；正文上限 4 MiB，单行 64 KiB 截断）、50ms 批处理按需推流、UTF-8 优先 + GBK 回退自动解码防中文乱码、ANSI 色彩、`Ctrl+F`（macOS 用 `⌘F`）关键词/级别检索、上一个/下一个错误跳转、聚合日志与 TraceId 筛选、独立的日志主题、`localhost:PORT` 一键打开浏览器、日志导出。
 - **架构概览与变更检测**：可视化展示多模块依赖拓扑、中间件（MySQL / Redis / Nacos / Kafka / LLM 等）与精简目录树；自动检测本模块及传递依赖模块的源码、构建文件或产物 JAR 变更并提示重启。
-- **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。点击服务页的分支名可以切换本地分支，并按需重启同一仓库中正在运行的服务（v0.6.0 之后的版本）。
-- **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。在应用内启动服务前会检查预期端口，被占用时先显示占用者，由你决定是否结束它（v0.6.0 之后的版本）。
+- **Git 分支显示**：在项目和服务上显示所在分支。运行中的服务显示启动时的分支，工作目录随后切到其他分支时会标出。点击服务页的分支名可以切换本地分支，并按需重启同一仓库中正在运行的服务（v0.7.0 起）。
+- **端口雷达**：扫描本机 TCP 监听端口，高亮端口冲突并支持一键终止占用进程。在应用内启动服务前会检查预期端口，被占用时先显示占用者，由你决定是否结束它（v0.7.0 起）。
 - **本机 MCP（可选，Windows 需 v0.6.0 或更高版本）**：让 AI 客户端查看项目、服务状态和日志，启停服务需另外授权。默认关闭，不监听网络端口，也不能新增服务或修改启动命令。配置方法见[架构说明](docs/ARCHITECTURE.md#本机-mcp可选)。
 - **托盘 / 菜单栏菜单**：列出每个服务及其状态，不打开窗口也能启动、停止、重启服务或在浏览器中打开。
 - **应用内更新**：每天自动检查一次正式版（可关闭）。安装版确认后即可在应用内下载、校验签名、安装并重新打开，便携版跳转到发布页下载。v0.5.0 及更早版本需要手动升级一次。
@@ -114,6 +114,8 @@ StackDock 不替代代码编辑器，也不替代 Docker 运行数据库与中�
 ---
 
 ## 下载与安装
+
+> 当前源码为 v0.7.0 候选版。下方下载链接仍指向 v0.6.0 正式版，其中不含切换 Git 分支、启动前检查端口占用、Spring Profile 下拉选择和选择 JAR 创建服务。详见[版本记录](CHANGELOG.md)。
 
 从 [GitHub Releases](https://github.com/Venustar-ZL/StackDock/releases) 下载程序和同版校验清单。下表对应 v0.6.0，可直接下载 [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt)。
 

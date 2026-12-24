@@ -1,50 +1,56 @@
 # 版本记录 · Changelog
 
-## 未发布
+## 0.7.0 · 候选版，尚未发布 · Release candidate, unreleased
 
-- Spring Profile 可以从下拉列表选择，不用再记名字。列表来自项目的 `application-*.yml`、`.properties` 等配置文件，配置页和新建服务时可以多选，也可以直接输入；服务页顶部可以直接切换，下次启动生效。
-- 新建服务时可以直接选择一个 JAR，自动填写名称、目录、启动命令和端口，并列出 JAR 里的 Spring Profile。所选 JDK 版本太低时提前提醒，没有启动入口的依赖包会直接说明。
-- 修复新建或导入服务后跳到列表第一个服务的问题，现在会选中新服务。
-- 修复 JAR 文件名带空格时概览页找不到构建产物的问题。
+- 点击服务页的分支名可以切换本地分支。切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。有未提交的修改时不切换，也不会自动暂存或丢弃修改。
 - 启动服务、项目或启动集合前检查预期端口。端口被占用时显示占用的进程，可以结束它再启动、仍然启动或取消。Docker 和系统进程不提供结束选项。
-- 点击服务页的分支名可以切换本地分支。有未提交的修改时不切换，也不会自动暂存或丢弃修改。
-- 切换前提示同一仓库中正在运行的服务，可以选择切换后自动重启它们。
-- 窗口较窄时，服务页顶部优先显示访问地址和分支名。
+- Spring Profile 可以从下拉列表选择，不用再记名字。列表来自项目的 `application-*.yml`、`.properties` 等配置文件，配置页和新建服务时可以多选，也可以直接输入。服务页顶部可以直接切换，下次启动生效。
+- 新建服务时可以直接选择一个 JAR，自动填写名称、目录、启动命令和端口，并列出 JAR 里的 Spring Profile。所选 JDK 版本太低时提前提醒，没有启动入口的依赖包会直接说明。
 - 修复预期端口与实际端口不一致时服务一直显示等待、整组启动 60 秒后中止的问题。StackDock 直接查询服务进程监听的端口，持续约 5 秒后按实际端口视为就绪，不要求日志写明端口。
-- 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。服务同时监听多个端口且无法判断时，可以直接选择。
-- 预期端口输入框旁说明它的用途，它不会改变服务实际使用的端口。
-- 错误的堆栈与错误归为一组：筛选「错误」时能看到完整堆栈，一个错误只计一次。
-- 「上一个错误」和「下一个错误」逐个停在每个错误上，不再跳过紧挨着的错误。
+- 端口不一致时，服务页显示两个端口，可以一键把预期端口改为实际端口。服务同时监听多个端口且无法判断时，可以直接选择。预期端口输入框旁说明它的用途。
+- 错误的堆栈与错误归为一组：筛选「错误」时能看到完整堆栈，一个错误只计一次。「上一个错误」和「下一个错误」逐个停在每个错误上，不再跳过紧挨着的错误。
 - 启动失败的提示写明是哪个程序占用了端口，可以直接处理并重新启动。列表中失败的服务直接显示启动按钮。
 - 左下角显示启动进度。整组启动时，项目名称不再被挤掉。
-- 修复默认窗口宽度下分支名被遮住、窄窗口中「更多操作」按钮空白的问题，较长的服务名不再折成两行。
-- 日志的行数、空白提示和搜索结果改用更容易看懂的文字，「日志」标签上的数字只表示错误数。
 - 通知不再遮住配置页和抽屉里的保存按钮，也不再与启动进度重叠。
 - 服务停止或崩溃后，列表中的错误数保持准确，也不再显示已经失效的访问地址。服务最后的输出总是排在退出提示之前。
-- 内存超过 1 GB 时按 GB 显示。没有修改时「保存配置」不可点，构建命令示例与服务类型一致。
+- 修复新建或导入服务后跳到列表第一个服务的问题，现在会选中新服务。
+- 修复默认窗口宽度下分支名被遮住、窄窗口中「更多操作」按钮空白的问题。窗口较窄时，服务页顶部优先显示访问地址、分支名和 Spring Profile，较长的服务名不再折成两行。
+- 修复 JAR 文件名带空格时概览页找不到构建产物的问题。
+- 日志的行数、空白提示和搜索结果改用更容易看懂的文字，「日志」标签上的数字只表示错误数。内存超过 1 GB 时按 GB 显示。没有修改时「保存配置」不可点，构建命令示例与服务类型一致。
+
+### 升级与限制
+
+v0.6.0 安装版可以直接在应用内更新，便携版请从发布页下载。v0.5.0 及更早版本没有应用内更新，需要手动升级一次。升级前建议备份数据目录。备份可能含敏感配置，请妥善保管。已有的项目、服务和工具链设置保留不变。
+
+只写在 Nacos 等配置中心里的 Spring Profile 无法列出，请直接输入名称。服务运行时，Windows 会占用它的 JAR 文件，重新打包前请先停止服务。
+
+本版本面向 Windows x64、Apple Silicon Mac 和 Intel Mac。Mac 版的新功能只经过自动化测试，尚未在实机上人工检查。Windows 程序未签名。macOS 使用 ad hoc 签名，未经 Apple 公证，首次启动可能受 Gatekeeper 限制。
 
 ### English
 
-- Spring profiles can now be picked from a list instead of typed from memory. It is read from the project's `application-*.yml`, `.properties` and similar files. The configuration and the new service form accept several, or any name you type; the service page switches the profile for the next start.
-- A new service can be created by choosing a JAR. Its name, folders, start command and port are filled in, and the Spring profiles inside the JAR are listed. You are warned if the chosen JDK is too old, and told when the JAR is a library that cannot be started.
-- A service that was just added or imported is now selected, instead of the first one in the list.
-- The overview finds the build output of JARs with spaces in their file name.
+- Click the branch on the service page to switch to another local branch. StackDock first lists the services running from the same repository and can restart them afterwards. It refuses while there are uncommitted changes and never stashes or discards them.
 - StackDock checks the expected ports before starting a service, project or launch set. If a port is taken, it shows the process holding it, and you can end that process first, start anyway or cancel. Docker and system processes are never offered for ending.
-- Click the branch on the service page to switch to another local branch. StackDock refuses while there are uncommitted changes and never stashes or discards them.
-- Before switching, StackDock lists the services running from the same repository and can restart them afterwards.
-- In a narrow window, the top of the service page now keeps the address and the branch visible.
+- Spring profiles can now be picked from a list instead of typed from memory. It is read from the project's `application-*.yml`, `.properties` and similar files. The configuration and the new service form accept several, or any name you type. The service page switches the profile for the next start.
+- A new service can be created by choosing a JAR. Its name, folders, start command and port are filled in, and the Spring profiles inside the JAR are listed. You are warned if the chosen JDK is too old, and told when the JAR is a library that cannot be started.
 - Fixed services that kept waiting, and group starts that were aborted after 60 seconds, when the expected port did not match the actual one. StackDock now looks up the ports the service's own processes listen on and treats it as ready after about 5 seconds on another port, whether or not the log mentions it.
-- When the ports differ, the service page shows both and can set the expected port to the actual one. If the service listens on several ports and none stands out, you can choose one there.
-- The expected port field now explains what it is for. It does not change the port the service uses.
-- A stack trace now belongs to its error: the Error filter shows the whole trace, and one error counts once.
-- The previous and next error arrows stop at every error instead of skipping those printed right after another.
+- When the ports differ, the service page shows both and can set the expected port to the actual one. If the service listens on several ports and none stands out, you can choose one there. The expected port field now explains what it is for.
+- A stack trace now belongs to its error: the Error filter shows the whole trace, and one error counts once. The previous and next error arrows stop at every error instead of skipping those printed right after another.
 - When a start fails because of a port, the hint names the program holding it and lets you deal with it and start again. Failed services show their start button in the list.
 - The sidebar shows how far a launch has got, and project names are no longer squeezed out while a group starts.
-- Fixed the branch being cut off at the default window width and the blank "More actions" button in narrow windows. Long service names stay on one line.
-- Clearer wording for log line counts, empty logs and search results. The number on the Logs tab is now always the number of errors.
 - Notifications no longer cover the save buttons of the Config tab and the drawers, or overlap the launch progress.
-- After a service stops or crashes, its error count in the list stays correct and its address is no longer shown.
-- Memory above 1 GB is shown in GB. Save Config is disabled until something changes, and the build command example matches the service type.
+- After a service stops or crashes, its error count in the list stays correct and its address is no longer shown. The last output of a service always comes before the note about its exit.
+- A service that was just added or imported is now selected, instead of the first one in the list.
+- Fixed the branch being cut off at the default window width and the blank "More actions" button in narrow windows. In a narrow window, the top of the service page keeps the address, branch and Spring profile visible, and long service names stay on one line.
+- The overview finds the build output of JARs with spaces in their file name.
+- Clearer wording for log line counts, empty logs and search results. The number on the Logs tab is now always the number of errors. Memory above 1 GB is shown in GB. Save Config is disabled until something changes, and the build command example matches the service type.
+
+#### Upgrading and platform limitations
+
+Installed copies of v0.6.0 can update in the app. Download the portable build from the release page. v0.5.0 and earlier have no in-app updates and need to be upgraded by hand once. Backing up the data directory first is recommended. Protect the backup as it may contain sensitive settings. Existing projects, services and toolchains are kept.
+
+Spring profiles that exist only in a configuration server such as Nacos cannot be listed, so type their names. Windows locks the JAR of a running service. Stop the service before packaging it again.
+
+This release targets Windows x64, Apple Silicon Macs and Intel Macs. On macOS the new features have only been through automated tests and have not been checked by hand. Windows builds are unsigned. The macOS build uses ad hoc signing without Apple notarization. Gatekeeper may block the first launch.
 
 ## 0.6.0 · 2026-12-23
 

@@ -82,7 +82,7 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 ## Key Features
 
 ### 1. Full-Stack Project Discovery & Multi-Module Hosting
-- **Java Multi-Module**: First-class support for **Maven multi-module** (`-pl <module>` / `mvnw.cmd` / `./mvnw`), **Gradle multi-project** (`:<module>:bootRun` / `gradlew.bat` / `./gradlew`), and executable JARs (choose the file to create a service). Automatically extracts `spring.application.name`, main entry classes, COLA / DDD layers, and filters out non-runnable library modules.
+- **Java Multi-Module**: First-class support for **Maven multi-module** (`-pl <module>` / `mvnw.cmd` / `./mvnw`), **Gradle multi-project** (`:<module>:bootRun` / `gradlew.bat` / `./gradlew`), and executable JARs (since v0.7.0, choose the file to create a service). Automatically extracts `spring.application.name`, main entry classes, COLA / DDD layers, and filters out non-runnable library modules. Spring profiles can be picked from the names in the project's configuration files (since v0.7.0).
 - **Node.js Frontends**: Detects `pnpm` / `yarn` / `npm` / `bun` dev scripts and expected ports automatically.
 - **Python Services**: First-class support for **FastAPI / Uvicorn, Django, Flask, Streamlit, and custom Python scripts**. Automatically activates `.venv` / `venv` / `.conda`, or a Conda environment chosen for the project or service including its activation scripts. Injects `PYTHONUNBUFFERED=1`, `PYTHONUTF8=1`, and ANSI color output, and fixes Uvicorn `stderr` `INFO:` log classification.
 - **Go Services**: Reads `go.mod` / `go.work` and offers a `go run` command for every `package main`. Detects Gin, Echo, Fiber, Kratos, go-zero and other frameworks, along with common port settings. Suggests a restart when sources or `go.mod` change, and assigns the right level to standard `log`, `slog` and zap output on `stderr`.
@@ -104,8 +104,8 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 ### 4. High-Throughput Logs, Architecture Insights & Desktop Craft
 - **Virtualized Log Terminal**: Bounded per-service ring buffer (default 3,000 lines, configurable up to 20,000; 4 MiB text cap, 64 KiB single-line truncation), 50ms batched push, UTF-8 with GBK fallback to prevent garbled CJK output on Windows, full ANSI colors, `Ctrl+F` (`⌘F` on macOS) search & level filters, previous/next error navigation, aggregated multi-service logs with TraceId search, a separate log theme, clickable `localhost:PORT` links, and `.log` export.
 - **Architecture Overview & Staleness Detection**: Visualizes multi-module dependency graphs, detected middleware (MySQL / Redis / Nacos / Kafka / LLM, etc.), and a concise directory tree; flags running services when source files, build scripts, or JAR artifacts change across transitive dependencies.
-- **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory. Click the branch on the service page to switch to another local branch and, if you like, restart the services running from that repository (versions after v0.6.0).
-- **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely. Before a start from the app window, StackDock checks the expected port and, if it is taken, shows by what and lets you decide (versions after v0.6.0).
+- **Git Branches**: Shows the branch of each project and service. A running service keeps the branch it was started from and flags a later switch in its working directory. Click the branch on the service page to switch to another local branch and, if you like, restart the services running from that repository (since v0.7.0).
+- **Port Radar**: Scans local TCP listening sockets, highlights port conflicts blocking configured services, and lets you terminate conflicting processes safely. Before a start from the app window, StackDock checks the expected port and, if it is taken, shows by what and lets you decide (since v0.7.0).
 - **Local MCP (optional; Windows needs v0.6.0 or later)**: Lets AI clients view projects, service status and logs. Starting and stopping services needs a separate permission. Off by default, opens no network port, and cannot add services or edit commands. See the [setup notes](docs/ARCHITECTURE.md#本机-mcp可选) (Chinese).
 - **Tray and menu bar menu**: Lists every service with its status. Start, stop, restart or open a service in the browser without opening the window.
 - **In-app updates**: Checks for a stable release once a day (can be turned off). After you confirm, installed copies download the update, verify its signature, install it and reopen. The portable build links to the release page. v0.5.0 and earlier need one manual upgrade.
@@ -114,6 +114,8 @@ This v0.5.0 session on Windows 11 runs one sample service each in Node.js, Java,
 ---
 
 ## Download & Install
+
+> The source tree contains the v0.7.0 release candidate. Downloads below still point to the v0.6.0 stable release, which does not include switching Git branches, the port check before a start, the list of Spring profiles, or creating a service from a JAR. See the [changelog](CHANGELOG.md).
 
 Download the app and checksums from the same [GitHub release](https://github.com/Venustar-ZL/StackDock/releases). For the v0.6.0 files below, use [SHA256SUMS.txt](https://github.com/Venustar-ZL/StackDock/releases/download/v0.6.0/SHA256SUMS.txt).
 
