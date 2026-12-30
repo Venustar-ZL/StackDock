@@ -9,17 +9,24 @@
   <p>
     <strong>简体中文</strong> · <a href="README_en.md">English</a>
   </p>
-  <p><a href="#下载与安装">下载与安装</a> · <a href="docs/MACOS.md">Mac 首次打开</a> · <a href="CHANGELOG.md">版本记录</a></p>
+  <p><a href="#下载与安装"><strong>下载与安装</strong></a> · <a href="docs/MACOS.md">Mac 首次打开</a> · <a href="CHANGELOG.md">版本记录</a></p>
   <p>
     <a href="https://github.com/Venustar-ZL/StackDock/actions/workflows/ci.yml"><img src="https://github.com/Venustar-ZL/StackDock/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows and macOS CI" /></a>
-    <a href="https://github.com/Venustar-ZL/StackDock/actions/workflows/release.yml"><img src="https://github.com/Venustar-ZL/StackDock/actions/workflows/release.yml/badge.svg?branch=main&amp;event=workflow_dispatch" alt="Windows and macOS release validation" /></a>
+    <a href="https://github.com/Venustar-ZL/StackDock/releases/latest"><img src="https://img.shields.io/github/v/release/Venustar-ZL/StackDock?label=release" alt="Latest release" /></a>
     <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%2011%2B-0078D4.svg" alt="Platform: Windows 10/11 | macOS 11+" />
-    <img src="https://img.shields.io/badge/Tauri-v2-24C8DB.svg" alt="Tauri v2" />
-    <img src="https://img.shields.io/badge/Rust-2021-DEA584.svg" alt="Rust" />
-    <img src="https://img.shields.io/badge/React-19-61DAFB.svg" alt="React 19" />
   </p>
+  <br />
+  <img src="docs/assets/demo.gif" width="900" alt="演示：扫描目录导入四个服务，把 Java 服务切换到 JDK 21，整组启动，再查看并筛选实时日志" />
 </div>
+
+<p align="center"><sub>导入项目 → 切换 JDK → 整组启动 → 查看和筛选日志。在 Windows 11 上用示例项目录制。</sub></p>
+
+- **选个目录就能导入**：自动识别 Maven / Gradle 多模块、可执行 JAR、Node.js、Python 和 Go 服务，不往你的仓库里写任何文件。
+- **每个服务用自己的版本**：老模块跑 JDK 8，新模块跑 JDK 21，互不影响，也不改系统环境变量。
+- **整组启动，停得干净**：可以按你设置的依赖顺序启动。停止服务或退出软件时一并清理子进程，不残留 `java.exe` / `node.exe`。
+- **日志好查**：按级别和关键词筛选，一键跳到错误，中文不乱码。
+- **占用低**：关掉窗口后服务照常运行，StackDock 自身在 Windows 上空载约占 5 MiB 内存（[实测数据](docs/PERFORMANCE.md)）。
 
 ---
 

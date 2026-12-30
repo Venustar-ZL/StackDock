@@ -3,23 +3,30 @@
   <h1>StackDock</h1>
   <p><strong>Lightweight Desktop Service Dock for Local Full-Stack Development</strong></p>
   <p>
-    Manage <strong>Node.js frontends</strong> · <strong>Java multi-module backends (Maven / Gradle / JAR)</strong> · <strong>Python and Go services</strong> in one place<br />
+    Manage <strong>Node.js frontends</strong> · <strong>Java multi-module backends (Maven / Gradle / JAR)</strong> · <strong>Python and Go services</strong><br />
     Local configuration · Multiple JDKs, Python runtimes and Go SDKs · Windows x64 and macOS (Apple Silicon / Intel)
   </p>
   <p>
     <a href="README.md">简体中文</a> · <strong>English</strong>
   </p>
-  <p><a href="#download--install">Download &amp; install</a> · <a href="docs/MACOS_en.md">First launch on Mac</a> · <a href="CHANGELOG.md">Changelog</a></p>
+  <p><a href="#download--install"><strong>Download &amp; install</strong></a> · <a href="docs/MACOS_en.md">First launch on Mac</a> · <a href="CHANGELOG.md">Changelog</a></p>
   <p>
     <a href="https://github.com/Venustar-ZL/StackDock/actions/workflows/ci.yml"><img src="https://github.com/Venustar-ZL/StackDock/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows and macOS CI" /></a>
-    <a href="https://github.com/Venustar-ZL/StackDock/actions/workflows/release.yml"><img src="https://github.com/Venustar-ZL/StackDock/actions/workflows/release.yml/badge.svg?branch=main&amp;event=workflow_dispatch" alt="Windows and macOS release validation" /></a>
+    <a href="https://github.com/Venustar-ZL/StackDock/releases/latest"><img src="https://img.shields.io/github/v/release/Venustar-ZL/StackDock?label=release" alt="Latest release" /></a>
     <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS%2011%2B-0078D4.svg" alt="Platform: Windows 10/11 | macOS 11+" />
-    <img src="https://img.shields.io/badge/Tauri-v2-24C8DB.svg" alt="Tauri v2" />
-    <img src="https://img.shields.io/badge/Rust-2021-DEA584.svg" alt="Rust" />
-    <img src="https://img.shields.io/badge/React-19-61DAFB.svg" alt="React 19" />
   </p>
+  <br />
+  <img src="docs/assets/demo-en.gif" width="900" alt="Demo: scan a folder and import four services, switch the Java service to JDK 21, start the whole group, then read and filter the live log" />
 </div>
+
+<p align="center"><sub>Import a project → switch the JDK → start the group → read and filter logs. Recorded on Windows 11 with a sample project.</sub></p>
+
+- **Import by picking a folder**: finds Maven / Gradle multi-module projects, executable JARs, Node.js, Python and Go services. Nothing is written to your repositories.
+- **Each service runs its own version**: the old module on JDK 8, the new one on JDK 21, without touching system environment variables.
+- **Start as a group, stop cleanly**: services can start in the dependency order you set. Stopping them or quitting the app also ends their child processes, so no `java.exe` / `node.exe` is left behind.
+- **Logs you can search**: filter by level and keyword, jump to the next error, and read Chinese output without garbling.
+- **Small footprint**: services keep running after you close the window, while StackDock itself idles at about 5 MiB on Windows ([measurements](docs/PERFORMANCE.md)).
 
 ---
 
